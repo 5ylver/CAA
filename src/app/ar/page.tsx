@@ -6,10 +6,10 @@ import Link from 'next/link'
 // Configuración de los videos correspondientes a cada pictograma (del 0 al 9)
 // targetIndex corresponde al orden de las imágenes en tu archivo targets.mind
 const AR_TARGETS = [
-  { index: 0, id: 'video-0', videoSrc: '/ar/salida2.mp4' },
-  { index: 1, id: 'video-1', videoSrc: '/ar/video77.mp4' },
-  // { index: 2, id: 'video-2', videoSrc: '/ar/video2.mp4' },
-  // { index: 3, id: 'video-3', videoSrc: '/ar/video3.mp4' },
+  { index: 0, id: 'video-0', videoSrc: '/ar/salida77.mp4' },
+  { index: 1, id: 'video-1', videoSrc: '/ar/salida2.mp4' },
+  { index: 2, id: 'video-2', videoSrc: '/ar/aa.mp4' },
+  { index: 3, id: 'video-3', videoSrc: '/ar/bb.mp4' },
   // { index: 4, id: 'video-4', videoSrc: '/ar/video4.mp4' },
   // { index: 5, id: 'video-5', videoSrc: '/ar/video5.mp4' },
   // { index: 6, id: 'video-6', videoSrc: '/ar/video6.mp4' },
@@ -24,6 +24,29 @@ export default function ARPage() {
 
   useEffect(() => {
     setMounted(true)
+
+    // Guardar las clases y estilos originales del body para no romper otras páginas
+    const originalBodyClass = document.body.className
+    const originalOverflow = document.body.style.overflow
+    const originalMargin = document.body.style.margin
+    const originalPadding = document.body.style.padding
+    const originalDisplay = document.body.style.display
+
+    // Limpiar clases de Tailwind del layout que fuerzan flex/margins/paddings
+    document.body.className = ''
+    document.body.style.overflow = 'hidden'
+    document.body.style.margin = '0'
+    document.body.style.padding = '0'
+    document.body.style.display = 'block'
+
+    return () => {
+      // Restaurar al salir
+      document.body.className = originalBodyClass
+      document.body.style.overflow = originalOverflow
+      document.body.style.margin = originalMargin
+      document.body.style.padding = originalPadding
+      document.body.style.display = originalDisplay
+    }
   }, [])
 
   useEffect(() => {
@@ -111,6 +134,8 @@ export default function ARPage() {
           })
 
           // --- Componente para Control de Video Dinámico ---
+          // El video continúa 10 s tras perder el target (ideal para niños) flotando en pantalla.
+          // Si antes de los 10 s se detecta otro pictograma, el timer se cancela y se cambia de video.
           AFRAME.registerComponent('play-on-target', {
             init: function () {
               // eslint-disable-next-line @typescript-eslint/no-this-alias
@@ -125,16 +150,56 @@ export default function ARPage() {
               }
 
               self.el.addEventListener('targetFound', () => {
-                const video = getVideo()
-                if (video) {
-                  video.currentTime = 0
-                  video.play().catch(e => console.warn('Autoplay bloqueado', e))
+                // 1. Cancela cualquier temporizador de pausa de otro target
+                if ((window as any).__arStopTimer) {
+                  clearTimeout((window as any).__arStopTimer)
+                    ; (window as any).__arStopTimer = null
+                }
+
+                // 2. Ocultar todos los videos flotantes activos (quitar clase overlay y poner hidden)
+                document.querySelectorAll('.ar-overlay-active').forEach((el: any) => {
+                  el.classList.remove('ar-overlay-active')
+                  el.classList.add('ar-video-hidden')
+                })
+
+                // 3. Pausa el video anterior en 3D si es diferente
+                const prevVideo = (window as any).__arActiveVideo as HTMLVideoElement
+                const currentVideo = getVideo()
+                if (prevVideo && prevVideo !== currentVideo) {
+                  prevVideo.pause()
+                  prevVideo.currentTime = 0
+                }
+
+                // 4. Reproduce el video actual en 3D (se renderiza en 3D pero se oculta en 2D)
+                if (currentVideo) {
+                  ; (window as any).__arActiveVideo = currentVideo
+                  currentVideo.classList.remove('ar-overlay-active')
+                  currentVideo.classList.add('ar-video-hidden')
+                  currentVideo.play().catch(e => console.warn('Autoplay bloqueado', e))
                 }
               })
 
               self.el.addEventListener('targetLost', () => {
-                const video = getVideo()
-                if (video) video.pause()
+                const currentVideo = getVideo()
+                if (!currentVideo) return
+
+                // Solo actuamos si este era el video activo en 3D
+                if ((window as any).__arActiveVideo === currentVideo) {
+                  // 1. Convertimos el mismo elemento de video en flotante 2D (sin pausar ni reiniciar src!)
+                  currentVideo.classList.remove('ar-video-hidden')
+                  currentVideo.classList.add('ar-overlay-active')
+
+                  // 2. Temporizador de 10 s para apagar el overlay
+                  if ((window as any).__arStopTimer) clearTimeout((window as any).__arStopTimer)
+                    ; (window as any).__arStopTimer = setTimeout(() => {
+                      currentVideo.classList.remove('ar-overlay-active')
+                      currentVideo.classList.add('ar-video-hidden')
+                      currentVideo.pause()
+                      currentVideo.currentTime = 0
+                        ; (window as any).__arStopTimer = null
+                        ; (window as any).__arActiveVideo = null
+                    }, 10_000)
+                }
               })
             }
           })
@@ -155,6 +220,71 @@ export default function ARPage() {
 
   return (
     <>
+      {/* Contenedor de videos HTML5 fuera de a-scene para poder manipular su renderizado en 2D */}
+      <div id="ar-videos-container">
+        {AR_TARGETS.map((target) => (
+          <video
+            key={target.id}
+            id={target.id}
+            src={target.videoSrc}
+            preload="none" // Evita descargar los videos de golpe al cargar la página
+            playsInline
+            webkit-playsinline="true"
+            loop
+            crossOrigin="anonymous"
+            className="ar-video-hidden" // Oculto en 2D por defecto
+          />
+        ))}
+      </div>
+
+      {/* Estilos globales inyectados para asegurar que MindAR y A-Frame ocupen el 100% de la pantalla */}
+      <style>{`
+        html, body {
+          margin: 0 !important;
+          padding: 0 !important;
+          overflow: hidden !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          display: block !important;
+        }
+        /* Ocultar por defecto en 2D */
+        .ar-video-hidden {
+          display: none !important;
+        }
+        /* Estilos del video cuando está en modo flotante 2D en medio de la pantalla */
+        .ar-overlay-active {
+          display: block !important;
+          position: fixed !important;
+          top: 50% !important;
+          left: 50% !important;
+          transform: translate(-50%, -50%) !important;
+          width: 80% !important;
+          max-width: 360px !important;
+          aspect-ratio: 1/1 !important;
+          background-color: #000 !important;
+          border-radius: 24px !important;
+          overflow: hidden !important;
+          box-shadow: 0 20px 50px rgba(0,0,0,0.6) !important;
+          z-index: 9998 !important;
+          border: 6px solid #fff !important;
+          object-fit: cover !important;
+        }
+        /* Eliminar cualquier offset/padding en el video de la cámara y el canvas de A-Frame */
+        .mindar-ui-overlay,
+        video:not(.ar-overlay-active),
+        canvas,
+        .a-canvas {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          box-sizing: border-box !important;
+        }
+      `}</style>
+
       <div
         style={{
           position: 'fixed',
@@ -210,18 +340,7 @@ export default function ARPage() {
         >
           {/* @ts-expect-error */}
           <a-assets>
-            {AR_TARGETS.map((target) => (
-              <video
-                key={target.id}
-                id={target.id}
-                src={target.videoSrc}
-                preload="none" // Evita descargar los 10 videos de golpe al cargar la página
-                playsInline
-                webkit-playsinline="true"
-                loop
-                crossOrigin="anonymous"
-              />
-            ))}
+            {/* A-assets se mantiene vacío ya que los videos residen fuera de la escena para mejor manipulación */}
             {/* @ts-expect-error */}
           </a-assets>
 
