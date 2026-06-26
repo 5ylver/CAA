@@ -3,6 +3,21 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
+// Configuración de los videos correspondientes a cada pictograma (del 0 al 9)
+// targetIndex corresponde al orden de las imágenes en tu archivo targets.mind
+const AR_TARGETS = [
+  { index: 0, id: 'video-0', videoSrc: '/ar/salida2.mp4' },
+  { index: 1, id: 'video-1', videoSrc: '/ar/video77.mp4' },
+  // { index: 2, id: 'video-2', videoSrc: '/ar/video2.mp4' },
+  // { index: 3, id: 'video-3', videoSrc: '/ar/video3.mp4' },
+  // { index: 4, id: 'video-4', videoSrc: '/ar/video4.mp4' },
+  // { index: 5, id: 'video-5', videoSrc: '/ar/video5.mp4' },
+  // { index: 6, id: 'video-6', videoSrc: '/ar/video6.mp4' },
+  // { index: 7, id: 'video-7', videoSrc: '/ar/video7.mp4' },
+  // { index: 8, id: 'video-8', videoSrc: '/ar/video8.mp4' },
+  // { index: 9, id: 'video-9', videoSrc: '/ar/video9.mp4' },
+]
+
 export default function ARPage() {
   const [mounted, setMounted] = useState(false)
   const [isReady, setIsReady] = useState(false)
@@ -35,7 +50,6 @@ export default function ARPage() {
         await loadScript('/ar/js/aframe.min.js')
         await loadScript('/ar/js/mindar-image-aframe.prod.js')
 
-        // Registrar componente custom de suavizado de posición y rotación
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const AFRAME = (window as any).AFRAME
 
@@ -43,11 +57,11 @@ export default function ARPage() {
           AFRAME &&
           !AFRAME.components['smooth-track']
         ) {
+          // --- Componente de suavizado ---
           AFRAME.registerComponent('smooth-track', {
             schema: {
               factor: { type: 'number', default: 0.15 },
             },
-
             init: function () {
               // eslint-disable-next-line @typescript-eslint/no-this-alias
               const self = this as any
@@ -57,7 +71,6 @@ export default function ARPage() {
               self._prevQuat = { x: quat.x, y: quat.y, z: quat.z, w: quat.w }
               self._initialized = false
             },
-
             tick: function () {
               // eslint-disable-next-line @typescript-eslint/no-this-alias
               const self = this as any
@@ -79,7 +92,6 @@ export default function ARPage() {
                 return
               }
 
-              // Interpolación lineal de posición (lerp)
               const lx = prev.x + (pos.x - prev.x) * factor
               const ly = prev.y + (pos.y - prev.y) * factor
               const lz = prev.z + (pos.z - prev.z) * factor
@@ -88,7 +100,6 @@ export default function ARPage() {
               prev.z = lz
               pos.set(lx, ly, lz)
 
-              // Interpolación esférica de rotación (slerp)
               const targetQ = { x: quat.x, y: quat.y, z: quat.z, w: quat.w }
               quat.set(prevQ.x, prevQ.y, prevQ.z, prevQ.w)
               quat.slerp(targetQ, factor)
@@ -97,6 +108,35 @@ export default function ARPage() {
               prevQ.z = quat.z
               prevQ.w = quat.w
             },
+          })
+
+          // --- Componente para Control de Video Dinámico ---
+          AFRAME.registerComponent('play-on-target', {
+            init: function () {
+              // eslint-disable-next-line @typescript-eslint/no-this-alias
+              const self = this as any
+
+              // Busca el video vinculado a través del hijo a-video
+              const getVideo = () => {
+                const aVideo = self.el.querySelector('a-video')
+                if (!aVideo) return null
+                const srcSelector = aVideo.getAttribute('src')
+                return document.querySelector(srcSelector) as HTMLVideoElement
+              }
+
+              self.el.addEventListener('targetFound', () => {
+                const video = getVideo()
+                if (video) {
+                  video.currentTime = 0
+                  video.play().catch(e => console.warn('Autoplay bloqueado', e))
+                }
+              })
+
+              self.el.addEventListener('targetLost', () => {
+                const video = getVideo()
+                if (video) video.pause()
+              })
+            }
           })
         }
 
@@ -170,39 +210,45 @@ export default function ARPage() {
         >
           {/* @ts-expect-error */}
           <a-assets>
-            <video
-              id="caa-video"
-              src="/ar/video.mp4"
-              autoPlay
-              playsInline
-              loop
-              crossOrigin="anonymous"
-            />
-          {/* @ts-expect-error */}
+            {AR_TARGETS.map((target) => (
+              <video
+                key={target.id}
+                id={target.id}
+                src={target.videoSrc}
+                preload="none" // Evita descargar los 10 videos de golpe al cargar la página
+                playsInline
+                webkit-playsinline="true"
+                loop
+                crossOrigin="anonymous"
+              />
+            ))}
+            {/* @ts-expect-error */}
           </a-assets>
 
           {/* @ts-expect-error */}
           <a-camera position="0 0 0" look-controls="enabled: false" />
 
-          {/*
-            smooth-track: componente custom que suaviza posición (lerp) y rotación (slerp).
-            filterMinCF + filterBeta: parámetros del filtro 1€ de MindAR para reducir jitter.
-            width/height=1: el video ocupa exactamente los límites del target (MindAR normaliza el ancho a 1).
-            Si tu pictograma no es cuadrado ajusta height (ej: 4:3 → height=0.75).
-          */}
+          {/* Renderizado dinámico de targets y videos asociados */}
+          {AR_TARGETS.map((target) => (
+            /* @ts-expect-error */
+            <a-entity
+              key={target.index}
+              mindar-image-target={`targetIndex: ${target.index}`}
+              smooth-track="factor: 0.15"
+              play-on-target
+            >
+              {/* @ts-expect-error */}
+              <a-video
+                src={`#${target.id}`}
+                position="0 0 0"
+                width="1"
+                height="1"
+                rotation="0 0 0"
+              />
+              {/* @ts-expect-error */}
+            </a-entity>
+          ))}
           {/* @ts-expect-error */}
-          <a-entity mindar-image-target="targetIndex: 0" smooth-track="factor: 0.15">
-            {/* @ts-expect-error */}
-            <a-video
-              src="#caa-video"
-              position="0 0 0"
-              width="1"
-              height="1"
-              rotation="0 0 0"
-            />
-          {/* @ts-expect-error */}
-          </a-entity>
-        {/* @ts-expect-error */}
         </a-scene>
       )}
     </>
