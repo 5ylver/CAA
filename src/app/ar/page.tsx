@@ -6,7 +6,7 @@ import Link from 'next/link'
 // Configuración de los videos correspondientes a cada pictograma (del 0 al 9)
 // targetIndex corresponde al orden de las imágenes en tu archivo targets.mind
 const AR_TARGETS = [
-  { index: 0, id: 'video-0', videoSrc: '/ar/salida77.mp4' },
+  { index: 0, id: 'video-0', videoSrc: '/ar/video77.mp4' },
   { index: 1, id: 'video-1', videoSrc: '/ar/salida2.mp4' },
   { index: 2, id: 'video-2', videoSrc: '/ar/aa.mp4' },
   { index: 3, id: 'video-3', videoSrc: '/ar/bb.mp4' },
@@ -170,11 +170,43 @@ export default function ARPage() {
                   prevVideo.currentTime = 0
                 }
 
-                // 4. Reproduce el video actual en 3D (se renderiza en 3D pero se oculta en 2D)
+                // 4. Mostrar cargador 3D (spinner y fondo) y ocultar video
+                const spinner = self.el.querySelector('a-ring')
+                const loadingBg = self.el.querySelector('a-plane')
+                const aVideo = self.el.querySelector('a-video')
+
+                if (spinner) spinner.setAttribute('visible', 'true')
+                if (loadingBg) loadingBg.setAttribute('visible', 'true')
+                if (aVideo) aVideo.setAttribute('visible', 'false')
+
+                // 5. Reproduce el video actual
                 if (currentVideo) {
                   ; (window as any).__arActiveVideo = currentVideo
                   currentVideo.classList.remove('ar-overlay-active')
                   currentVideo.classList.add('ar-video-hidden')
+
+                  // Evento para quitar cargador cuando empiece la reproducción real del video
+                  const hideLoader = () => {
+                    if (spinner) spinner.setAttribute('visible', 'false')
+                    if (loadingBg) loadingBg.setAttribute('visible', 'false')
+                    if (aVideo) aVideo.setAttribute('visible', 'true')
+                    currentVideo.removeEventListener('playing', hideLoader)
+                    currentVideo.removeEventListener('timeupdate', checkTime)
+                  }
+
+                  const checkTime = () => {
+                    if (currentVideo.currentTime > 0) {
+                      hideLoader()
+                    }
+                  }
+
+                  // Respaldar referencias para limpieza
+                  self._hideLoader = hideLoader
+                  self._checkTime = checkTime
+
+                  currentVideo.addEventListener('playing', hideLoader)
+                  currentVideo.addEventListener('timeupdate', checkTime)
+
                   currentVideo.play().catch(e => console.warn('Autoplay bloqueado', e))
                 }
               })
@@ -182,6 +214,17 @@ export default function ARPage() {
               self.el.addEventListener('targetLost', () => {
                 const currentVideo = getVideo()
                 if (!currentVideo) return
+
+                // Limpiar eventos si sale de foco antes de cargar
+                if (self._hideLoader && self._checkTime) {
+                  currentVideo.removeEventListener('playing', self._hideLoader)
+                  currentVideo.removeEventListener('timeupdate', self._checkTime)
+                }
+
+                const spinner = self.el.querySelector('a-ring')
+                const loadingBg = self.el.querySelector('a-plane')
+                if (spinner) spinner.setAttribute('visible', 'false')
+                if (loadingBg) loadingBg.setAttribute('visible', 'false')
 
                 // Solo actuamos si este era el video activo en 3D
                 if ((window as any).__arActiveVideo === currentVideo) {
@@ -356,6 +399,26 @@ export default function ARPage() {
               smooth-track="factor: 0.15"
               play-on-target
             >
+              {/* Plano de fondo translúcido que oculta el área negra de A-Frame mientras carga el video */}
+              {/* @ts-expect-error */}
+              <a-plane
+                color="#000000"
+                opacity="0.6"
+                position="0 0 0"
+                width="1"
+                height="1"
+                visible="false"
+              />
+              {/* Spinner de carga 3D */}
+              {/* @ts-expect-error */}
+              <a-ring
+                color="#ffffff"
+                radius-inner="0.08"
+                radius-outer="0.12"
+                position="0 0 0.01"
+                visible="false"
+                animation="property: rotation; to: 0 0 -360; loop: true; dur: 1000; easing: linear"
+              />
               {/* @ts-expect-error */}
               <a-video
                 src={`#${target.id}`}
@@ -363,6 +426,7 @@ export default function ARPage() {
                 width="1"
                 height="1"
                 rotation="0 0 0"
+                visible="false" /* Oculto al inicio, se muestra al reproducirse */
               />
               {/* @ts-expect-error */}
             </a-entity>
