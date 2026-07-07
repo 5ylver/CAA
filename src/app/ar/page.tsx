@@ -1,26 +1,35 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 
-// Configuración de los videos correspondientes a cada pictograma (del 0 al 9)
+// Configuración de los videos y pictogramas correspondientes a cada target (del 0 al 9)
 // targetIndex corresponde al orden de las imágenes en tu archivo targets.mind
+// imageSrc: ruta a la imagen del pictograma (coloca las imágenes en /public/ar/img/)
 const AR_TARGETS = [
-  { index: 0, id: 'video-0', videoSrc: '/ar/video77.mp4' },
-  { index: 1, id: 'video-1', videoSrc: '/ar/salida2.mp4' },
-  { index: 2, id: 'video-2', videoSrc: '/ar/aa.mp4' },
-  { index: 3, id: 'video-3', videoSrc: '/ar/bb.mp4' },
-  // { index: 4, id: 'video-4', videoSrc: '/ar/video4.mp4' },
-  // { index: 5, id: 'video-5', videoSrc: '/ar/video5.mp4' },
-  // { index: 6, id: 'video-6', videoSrc: '/ar/video6.mp4' },
-  // { index: 7, id: 'video-7', videoSrc: '/ar/video7.mp4' },
-  // { index: 8, id: 'video-8', videoSrc: '/ar/video8.mp4' },
-  // { index: 9, id: 'video-9', videoSrc: '/ar/video9.mp4' },
+  { index: 0, id: 'video-0', videoSrc: '/ar/video77.mp4',  imageSrc: '/ar/img/pic0.png' },
+  { index: 1, id: 'video-1', videoSrc: '/ar/salida2.mp4',  imageSrc: '/ar/img/pic1.png' },
+  { index: 2, id: 'video-2', videoSrc: '/ar/aa.mp4',       imageSrc: '/ar/img/pic2.png' },
+  { index: 3, id: 'video-3', videoSrc: '/ar/bb.mp4',       imageSrc: '/ar/img/pic3.png' },
+  // { index: 4, id: 'video-4', videoSrc: '/ar/video4.mp4', imageSrc: '/ar/img/pic4.png' },
+  // { index: 5, id: 'video-5', videoSrc: '/ar/video5.mp4', imageSrc: '/ar/img/pic5.png' },
+  // { index: 6, id: 'video-6', videoSrc: '/ar/video6.mp4', imageSrc: '/ar/img/pic6.png' },
+  // { index: 7, id: 'video-7', videoSrc: '/ar/video7.mp4', imageSrc: '/ar/img/pic7.png' },
+  // { index: 8, id: 'video-8', videoSrc: '/ar/video8.mp4', imageSrc: '/ar/img/pic8.png' },
+  // { index: 9, id: 'video-9', videoSrc: '/ar/video9.mp4', imageSrc: '/ar/img/pic9.png' },
 ]
+
+// Duración en milisegundos del video en modo 2D flotante cuando se pierde el foco
+const OVERLAY_DURATION_MS = 25_000
 
 export default function ARPage() {
   const [mounted, setMounted] = useState(false)
   const [isReady, setIsReady] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
+  const [galleryPage, setGalleryPage] = useState(0)
+  const ITEMS_PER_PAGE = 3
+  const totalPages = Math.ceil(AR_TARGETS.length / ITEMS_PER_PAGE)
+  const galleryRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMounted(true)
@@ -134,8 +143,8 @@ export default function ARPage() {
           })
 
           // --- Componente para Control de Video Dinámico ---
-          // El video continúa 10 s tras perder el target (ideal para niños) flotando en pantalla.
-          // Si antes de los 10 s se detecta otro pictograma, el timer se cancela y se cambia de video.
+          // El video continúa OVERLAY_DURATION_MS ms tras perder el target flotando en pantalla.
+          // Si antes de ese tiempo se detecta otro pictograma, el timer se cancela y se cambia de video.
           AFRAME.registerComponent('play-on-target', {
             init: function () {
               // eslint-disable-next-line @typescript-eslint/no-this-alias
@@ -153,10 +162,10 @@ export default function ARPage() {
                 // 1. Cancela cualquier temporizador de pausa de otro target
                 if ((window as any).__arStopTimer) {
                   clearTimeout((window as any).__arStopTimer)
-                    ; (window as any).__arStopTimer = null
+                  ;(window as any).__arStopTimer = null
                 }
 
-                // 2. Ocultar todos los videos flotantes activos (quitar clase overlay y poner hidden)
+                // 2. Ocultar todos los videos flotantes activos
                 document.querySelectorAll('.ar-overlay-active').forEach((el: any) => {
                   el.classList.remove('ar-overlay-active')
                   el.classList.add('ar-video-hidden')
@@ -181,7 +190,7 @@ export default function ARPage() {
 
                 // 5. Reproduce el video actual
                 if (currentVideo) {
-                  ; (window as any).__arActiveVideo = currentVideo
+                  ;(window as any).__arActiveVideo = currentVideo
                   currentVideo.classList.remove('ar-overlay-active')
                   currentVideo.classList.add('ar-video-hidden')
 
@@ -200,7 +209,6 @@ export default function ARPage() {
                     }
                   }
 
-                  // Respaldar referencias para limpieza
                   self._hideLoader = hideLoader
                   self._checkTime = checkTime
 
@@ -228,20 +236,20 @@ export default function ARPage() {
 
                 // Solo actuamos si este era el video activo en 3D
                 if ((window as any).__arActiveVideo === currentVideo) {
-                  // 1. Convertimos el mismo elemento de video en flotante 2D (sin pausar ni reiniciar src!)
+                  // Convertimos el mismo elemento de video en flotante 2D
                   currentVideo.classList.remove('ar-video-hidden')
                   currentVideo.classList.add('ar-overlay-active')
 
-                  // 2. Temporizador de 10 s para apagar el overlay
+                  // Temporizador de OVERLAY_DURATION_MS para apagar el overlay
                   if ((window as any).__arStopTimer) clearTimeout((window as any).__arStopTimer)
-                    ; (window as any).__arStopTimer = setTimeout(() => {
-                      currentVideo.classList.remove('ar-overlay-active')
-                      currentVideo.classList.add('ar-video-hidden')
-                      currentVideo.pause()
-                      currentVideo.currentTime = 0
-                        ; (window as any).__arStopTimer = null
-                        ; (window as any).__arActiveVideo = null
-                    }, 10_000)
+                  ;(window as any).__arStopTimer = setTimeout(() => {
+                    currentVideo.classList.remove('ar-overlay-active')
+                    currentVideo.classList.add('ar-video-hidden')
+                    currentVideo.pause()
+                    currentVideo.currentTime = 0
+                    ;(window as any).__arStopTimer = null
+                    ;(window as any).__arActiveVideo = null
+                  }, OVERLAY_DURATION_MS)
                 }
               })
             }
@@ -257,30 +265,75 @@ export default function ARPage() {
     loadScripts()
   }, [mounted])
 
+  // Reproduce un video manual desde la galería de pictogramas (modo 2D overlay)
+  const playVideoManually = (target: typeof AR_TARGETS[0]) => {
+    const video = document.getElementById(target.id) as HTMLVideoElement
+    if (!video) return
+
+    // Cancela el timer existente si lo hay
+    if ((window as any).__arStopTimer) {
+      clearTimeout((window as any).__arStopTimer)
+      ;(window as any).__arStopTimer = null
+    }
+
+    // Oculta cualquier video activo anterior
+    document.querySelectorAll('.ar-overlay-active').forEach((el: any) => {
+      el.classList.remove('ar-overlay-active')
+      el.classList.add('ar-video-hidden')
+      ;(el as HTMLVideoElement).pause()
+    })
+
+    // Muestra este video como overlay 2D
+    video.currentTime = 0
+    video.classList.remove('ar-video-hidden')
+    video.classList.add('ar-overlay-active')
+    video.play().catch(e => console.warn('Autoplay bloqueado desde galería', e))
+    ;(window as any).__arActiveVideo = video
+
+    // Temporizador de 25 s también para la galería
+    ;(window as any).__arStopTimer = setTimeout(() => {
+      video.classList.remove('ar-overlay-active')
+      video.classList.add('ar-video-hidden')
+      video.pause()
+      video.currentTime = 0
+      ;(window as any).__arStopTimer = null
+      ;(window as any).__arActiveVideo = null
+    }, OVERLAY_DURATION_MS)
+
+    // Cerrar la galería al reproducir
+    setGalleryOpen(false)
+  }
+
   if (!mounted) {
     return null
   }
 
+  const visibleTargets = AR_TARGETS.slice(
+    galleryPage * ITEMS_PER_PAGE,
+    (galleryPage + 1) * ITEMS_PER_PAGE
+  )
+
   return (
     <>
-      {/* Contenedor de videos HTML5 fuera de a-scene para poder manipular su renderizado en 2D */}
+      {/* Contenedor de videos HTML5 fuera de a-scene para manipulación 2D */}
       <div id="ar-videos-container">
         {AR_TARGETS.map((target) => (
           <video
             key={target.id}
             id={target.id}
             src={target.videoSrc}
-            preload="none" // Evita descargar los videos de golpe al cargar la página
+            preload="none"
             playsInline
             webkit-playsinline="true"
+            muted
             loop
             crossOrigin="anonymous"
-            className="ar-video-hidden" // Oculto en 2D por defecto
+            className="ar-video-hidden"
           />
         ))}
       </div>
 
-      {/* Estilos globales inyectados para asegurar que MindAR y A-Frame ocupen el 100% de la pantalla */}
+      {/* Estilos globales */}
       <style>{`
         html, body {
           margin: 0 !important;
@@ -290,11 +343,9 @@ export default function ARPage() {
           height: 100vh !important;
           display: block !important;
         }
-        /* Ocultar por defecto en 2D */
         .ar-video-hidden {
           display: none !important;
         }
-        /* Estilos del video cuando está en modo flotante 2D en medio de la pantalla */
         .ar-overlay-active {
           display: block !important;
           position: fixed !important;
@@ -312,7 +363,6 @@ export default function ARPage() {
           border: 6px solid #fff !important;
           object-fit: cover !important;
         }
-        /* Eliminar cualquier offset/padding en el video de la cámara y el canvas de A-Frame */
         .mindar-ui-overlay,
         video:not(.ar-overlay-active),
         canvas,
@@ -326,8 +376,160 @@ export default function ARPage() {
           padding: 0 !important;
           box-sizing: border-box !important;
         }
+
+        /* ---- Galería de pictogramas ---- */
+        .ar-gallery-panel {
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          z-index: 10000;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          pointer-events: none;
+        }
+
+        /* Botón de apertura de galería */
+        .ar-gallery-toggle {
+          pointer-events: all;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 56px;
+          height: 56px;
+          border-radius: 50%;
+          background: rgba(255,255,255,0.18);
+          backdrop-filter: blur(10px);
+          border: 2px solid rgba(255,255,255,0.4);
+          box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+          margin-bottom: 12px;
+          cursor: pointer;
+          transition: transform 0.25s ease, background 0.25s ease;
+          color: #fff;
+          font-size: 22px;
+          line-height: 1;
+        }
+        .ar-gallery-toggle:active {
+          transform: scale(0.92);
+        }
+        .ar-gallery-toggle.open {
+          transform: rotate(180deg);
+          background: rgba(255,255,255,0.28);
+        }
+
+        /* Panel deslizable */
+        .ar-gallery-shelf {
+          pointer-events: all;
+          width: 100%;
+          background: rgba(10,10,10,0.82);
+          backdrop-filter: blur(14px);
+          border-top: 1px solid rgba(255,255,255,0.12);
+          padding: 16px 0 20px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          transform: translateY(100%);
+          transition: transform 0.32s cubic-bezier(0.4,0,0.2,1);
+          will-change: transform;
+        }
+        .ar-gallery-shelf.open {
+          transform: translateY(0);
+        }
+
+        /* Fila de imágenes + flechas */
+        .ar-gallery-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 0 8px;
+        }
+
+        /* Botones de navegación */
+        .ar-gallery-arrow {
+          flex-shrink: 0;
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          background: rgba(255,255,255,0.12);
+          border: 1.5px solid rgba(255,255,255,0.3);
+          color: #fff;
+          font-size: 18px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        .ar-gallery-arrow:active {
+          background: rgba(255,255,255,0.28);
+        }
+        .ar-gallery-arrow:disabled {
+          opacity: 0.3;
+          cursor: default;
+        }
+
+        /* Tarjeta de cada pictograma */
+        .ar-gallery-card {
+          flex-shrink: 0;
+          width: 90px;
+          height: 90px;
+          border-radius: 16px;
+          overflow: hidden;
+          border: 3px solid rgba(255,255,255,0.25);
+          background: rgba(255,255,255,0.08);
+          cursor: pointer;
+          transition: transform 0.18s ease, border-color 0.18s ease;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .ar-gallery-card:active {
+          transform: scale(0.93);
+          border-color: rgba(255,255,255,0.8);
+        }
+        .ar-gallery-card img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+        /* Fallback si no hay imagen */
+        .ar-gallery-card-fallback {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          color: rgba(255,255,255,0.7);
+          font-size: 11px;
+          font-family: sans-serif;
+          text-align: center;
+          padding: 6px;
+        }
+        .ar-gallery-card-fallback span {
+          font-size: 28px;
+        }
+
+        /* Indicadores de página */
+        .ar-gallery-dots {
+          display: flex;
+          gap: 6px;
+        }
+        .ar-gallery-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: rgba(255,255,255,0.3);
+          transition: background 0.2s;
+        }
+        .ar-gallery-dot.active {
+          background: #fff;
+        }
       `}</style>
 
+      {/* Botón "Volver" */}
       <div
         style={{
           position: 'fixed',
@@ -357,6 +559,75 @@ export default function ARPage() {
         </Link>
       </div>
 
+      {/* ---- Galería de pictogramas ---- */}
+      <div className="ar-gallery-panel" ref={galleryRef}>
+        {/* Panel deslizable (se muestra por encima del botón) */}
+        <div className={`ar-gallery-shelf${galleryOpen ? ' open' : ''}`}>
+          <div className="ar-gallery-row">
+            {/* Flecha izquierda */}
+            <button
+              className="ar-gallery-arrow"
+              onClick={() => setGalleryPage(p => Math.max(0, p - 1))}
+              disabled={galleryPage === 0}
+              aria-label="Página anterior"
+            >
+              ‹
+            </button>
+
+            {/* Pictogramas visibles */}
+            {visibleTargets.map((target) => (
+              <button
+                key={target.id}
+                className="ar-gallery-card"
+                onClick={() => playVideoManually(target)}
+                aria-label={`Reproducir pictograma ${target.index + 1}`}
+              >
+                {target.imageSrc ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={target.imageSrc} alt={`Pictograma ${target.index + 1}`} />
+                ) : (
+                  <div className="ar-gallery-card-fallback">
+                    <span>🖼️</span>
+                    {target.index + 1}
+                  </div>
+                )}
+              </button>
+            ))}
+
+            {/* Flecha derecha */}
+            <button
+              className="ar-gallery-arrow"
+              onClick={() => setGalleryPage(p => Math.min(totalPages - 1, p + 1))}
+              disabled={galleryPage >= totalPages - 1}
+              aria-label="Página siguiente"
+            >
+              ›
+            </button>
+          </div>
+
+          {/* Indicadores de página */}
+          {totalPages > 1 && (
+            <div className="ar-gallery-dots">
+              {Array.from({ length: totalPages }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`ar-gallery-dot${i === galleryPage ? ' active' : ''}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Botón de apertura / cierre */}
+        <button
+          className={`ar-gallery-toggle${galleryOpen ? ' open' : ''}`}
+          onClick={() => setGalleryOpen(o => !o)}
+          aria-label={galleryOpen ? 'Cerrar galería' : 'Abrir galería de pictogramas'}
+        >
+          ▲
+        </button>
+      </div>
+
       {!isReady && (
         <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', backgroundColor: '#000', color: '#fff' }}>
           Cargando cámara y entorno AR...
@@ -383,7 +654,7 @@ export default function ARPage() {
         >
           {/* @ts-expect-error */}
           <a-assets>
-            {/* A-assets se mantiene vacío ya que los videos residen fuera de la escena para mejor manipulación */}
+            {/* A-assets vacío — los videos están fuera de la escena para manipulación 2D */}
             {/* @ts-expect-error */}
           </a-assets>
 
@@ -399,7 +670,7 @@ export default function ARPage() {
               smooth-track="factor: 0.15"
               play-on-target
             >
-              {/* Plano de fondo translúcido que oculta el área negra de A-Frame mientras carga el video */}
+              {/* Plano de fondo translúcido que oculta el área negra mientras carga el video */}
               {/* @ts-expect-error */}
               <a-plane
                 color="#000000"
@@ -426,7 +697,7 @@ export default function ARPage() {
                 width="1"
                 height="1"
                 rotation="0 0 0"
-                visible="false" /* Oculto al inicio, se muestra al reproducirse */
+                visible="false"
               />
               {/* @ts-expect-error */}
             </a-entity>
