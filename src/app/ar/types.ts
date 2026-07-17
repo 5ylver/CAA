@@ -1,0 +1,16 @@
+export interface ARTarget {
+  index: number
+  id: string
+  videoSrc: string
+  label: string
+}
+
+declare global {
+  interface Window {
+    startARCountdown?: (durationMs: number, onFinish: () => void) => void
+    stopARCountdown?: () => void
+    __arCountdownInterval?: any
+    __arActiveVideo?: HTMLVideoElement | null
+    __arStopTimer?: any
+  }
+}
