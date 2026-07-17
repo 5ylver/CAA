@@ -3,20 +3,18 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 
-// Configuración de los videos y pictogramas correspondientes a cada target (del 0 al 9)
+// Configuración de los videos y etiquetas correspondientes a cada target (del 0 al 9)
 // targetIndex corresponde al orden de las imágenes en tu archivo targets.mind
-// imageSrc: ruta a la imagen del pictograma (coloca las imágenes en /public/ar/img/)
+// label: El texto de la acción que se mostrará en la galería inferior (ej: 'Comer', 'Jugar')
 const AR_TARGETS = [
-  { index: 0, id: 'video-0', videoSrc: '/ar/video77.mp4',  imageSrc: '/ar/img/pic0.png' },
-  { index: 1, id: 'video-1', videoSrc: '/ar/salida2.mp4',  imageSrc: '/ar/img/pic1.png' },
-  { index: 2, id: 'video-2', videoSrc: '/ar/aa.mp4',       imageSrc: '/ar/img/pic2.png' },
-  { index: 3, id: 'video-3', videoSrc: '/ar/bb.mp4',       imageSrc: '/ar/img/pic3.png' },
-  // { index: 4, id: 'video-4', videoSrc: '/ar/video4.mp4', imageSrc: '/ar/img/pic4.png' },
-  // { index: 5, id: 'video-5', videoSrc: '/ar/video5.mp4', imageSrc: '/ar/img/pic5.png' },
-  // { index: 6, id: 'video-6', videoSrc: '/ar/video6.mp4', imageSrc: '/ar/img/pic6.png' },
-  // { index: 7, id: 'video-7', videoSrc: '/ar/video7.mp4', imageSrc: '/ar/img/pic7.png' },
-  // { index: 8, id: 'video-8', videoSrc: '/ar/video8.mp4', imageSrc: '/ar/img/pic8.png' },
-  // { index: 9, id: 'video-9', videoSrc: '/ar/video9.mp4', imageSrc: '/ar/img/pic9.png' },
+  { index: 0, id: 'video-0', videoSrc: '/ar/video77.mp4', label: 'No gritar' },
+  { index: 1, id: 'video-1', videoSrc: '/ar/salida2.mp4', label: 'Sentarse' },
+  { index: 2, id: 'video-2', videoSrc: '/ar/aa.mp4', label: 'No golpear' },
+  { index: 3, id: 'video-3', videoSrc: '/ar/bb.mp4', label: 'No empujar' },
+  { index: 4, id: 'video-4', videoSrc: '/ar/cry.mp4', label: 'No llorar' },
+  { index: 5, id: 'video-5', videoSrc: '/ar/mano.mp4', label: 'Levantar la mano' },
+  { index: 6, id: 'video-6', videoSrc: '/ar/aplauso.mp4', label: 'Aplausos' },
+  { index: 7, id: 'video-7', videoSrc: '/ar/silencio.mp4', label: 'Silencio' },
 ]
 
 // Duración en milisegundos del video en modo 2D flotante cuando se pierde el foco
@@ -57,6 +55,58 @@ export default function ARPage() {
       document.body.style.display = originalDisplay
     }
   }, [])
+
+  // Registrar las funciones globales del temporizador de cuenta regresiva en el cliente
+  useEffect(() => {
+    if (!mounted) return
+
+    const startARCountdown = (durationMs: number, onFinish: () => void) => {
+      const timerEl = document.getElementById('ar-countdown-timer')
+      if (!timerEl) return
+
+      if ((window as any).__arCountdownInterval) {
+        clearInterval((window as any).__arCountdownInterval)
+      }
+
+      let timeLeftMs = durationMs
+      timerEl.style.display = 'flex'
+      timerEl.innerText = `⏱️ ${Math.ceil(timeLeftMs / 1000)}s`
+
+      const interval = setInterval(() => {
+        timeLeftMs -= 1000
+        if (timeLeftMs <= 0) {
+          clearInterval(interval)
+            ; (window as any).__arCountdownInterval = null
+          timerEl.style.display = 'none'
+          onFinish()
+        } else {
+          timerEl.innerText = `⏱️ ${Math.ceil(timeLeftMs / 1000)}s`
+        }
+      }, 1000)
+
+        ; (window as any).__arCountdownInterval = interval
+    }
+
+    const stopARCountdown = () => {
+      const timerEl = document.getElementById('ar-countdown-timer')
+      if (timerEl) {
+        timerEl.style.display = 'none'
+      }
+      if ((window as any).__arCountdownInterval) {
+        clearInterval((window as any).__arCountdownInterval)
+          ; (window as any).__arCountdownInterval = null
+      }
+    }
+
+      ; (window as any).startARCountdown = startARCountdown
+      ; (window as any).stopARCountdown = stopARCountdown
+
+    return () => {
+      stopARCountdown()
+      delete (window as any).startARCountdown
+      delete (window as any).stopARCountdown
+    }
+  }, [mounted])
 
   useEffect(() => {
     if (!mounted) return
@@ -159,10 +209,9 @@ export default function ARPage() {
               }
 
               self.el.addEventListener('targetFound', () => {
-                // 1. Cancela cualquier temporizador de pausa de otro target
-                if ((window as any).__arStopTimer) {
-                  clearTimeout((window as any).__arStopTimer)
-                  ;(window as any).__arStopTimer = null
+                // 1. Cancela cualquier temporizador de cuenta regresiva
+                if ((window as any).stopARCountdown) {
+                  ; (window as any).stopARCountdown()
                 }
 
                 // 2. Ocultar todos los videos flotantes activos
@@ -190,7 +239,7 @@ export default function ARPage() {
 
                 // 5. Reproduce el video actual
                 if (currentVideo) {
-                  ;(window as any).__arActiveVideo = currentVideo
+                  ; (window as any).__arActiveVideo = currentVideo
                   currentVideo.classList.remove('ar-overlay-active')
                   currentVideo.classList.add('ar-video-hidden')
 
@@ -240,16 +289,16 @@ export default function ARPage() {
                   currentVideo.classList.remove('ar-video-hidden')
                   currentVideo.classList.add('ar-overlay-active')
 
-                  // Temporizador de OVERLAY_DURATION_MS para apagar el overlay
-                  if ((window as any).__arStopTimer) clearTimeout((window as any).__arStopTimer)
-                  ;(window as any).__arStopTimer = setTimeout(() => {
-                    currentVideo.classList.remove('ar-overlay-active')
-                    currentVideo.classList.add('ar-video-hidden')
-                    currentVideo.pause()
-                    currentVideo.currentTime = 0
-                    ;(window as any).__arStopTimer = null
-                    ;(window as any).__arActiveVideo = null
-                  }, OVERLAY_DURATION_MS)
+                  // Iniciar la cuenta regresiva de 25s
+                  if ((window as any).startARCountdown) {
+                    ; (window as any).startARCountdown(OVERLAY_DURATION_MS, () => {
+                      currentVideo.classList.remove('ar-overlay-active')
+                      currentVideo.classList.add('ar-video-hidden')
+                      currentVideo.pause()
+                      currentVideo.currentTime = 0
+                        ; (window as any).__arActiveVideo = null
+                    })
+                  }
                 }
               })
             }
@@ -270,17 +319,16 @@ export default function ARPage() {
     const video = document.getElementById(target.id) as HTMLVideoElement
     if (!video) return
 
-    // Cancela el timer existente si lo hay
-    if ((window as any).__arStopTimer) {
-      clearTimeout((window as any).__arStopTimer)
-      ;(window as any).__arStopTimer = null
+    // Cancela la cuenta regresiva si está activa
+    if ((window as any).stopARCountdown) {
+      ; (window as any).stopARCountdown()
     }
 
     // Oculta cualquier video activo anterior
     document.querySelectorAll('.ar-overlay-active').forEach((el: any) => {
       el.classList.remove('ar-overlay-active')
       el.classList.add('ar-video-hidden')
-      ;(el as HTMLVideoElement).pause()
+        ; (el as HTMLVideoElement).pause()
     })
 
     // Muestra este video como overlay 2D
@@ -288,17 +336,18 @@ export default function ARPage() {
     video.classList.remove('ar-video-hidden')
     video.classList.add('ar-overlay-active')
     video.play().catch(e => console.warn('Autoplay bloqueado desde galería', e))
-    ;(window as any).__arActiveVideo = video
+      ; (window as any).__arActiveVideo = video
 
-    // Temporizador de 25 s también para la galería
-    ;(window as any).__arStopTimer = setTimeout(() => {
-      video.classList.remove('ar-overlay-active')
-      video.classList.add('ar-video-hidden')
-      video.pause()
-      video.currentTime = 0
-      ;(window as any).__arStopTimer = null
-      ;(window as any).__arActiveVideo = null
-    }, OVERLAY_DURATION_MS)
+    // Inicia cuenta regresiva
+    if ((window as any).startARCountdown) {
+      ; (window as any).startARCountdown(OVERLAY_DURATION_MS, () => {
+        video.classList.remove('ar-overlay-active')
+        video.classList.add('ar-video-hidden')
+        video.pause()
+        video.currentTime = 0
+          ; (window as any).__arActiveVideo = null
+      })
+    }
 
     // Cerrar la galería al reproducir
     setGalleryOpen(false)
@@ -325,7 +374,6 @@ export default function ARPage() {
             preload="none"
             playsInline
             webkit-playsinline="true"
-            muted
             loop
             crossOrigin="anonymous"
             className="ar-video-hidden"
@@ -431,11 +479,13 @@ export default function ARPage() {
           align-items: center;
           gap: 12px;
           transform: translateY(100%);
-          transition: transform 0.32s cubic-bezier(0.4,0,0.2,1);
+          visibility: hidden;
+          transition: transform 0.32s cubic-bezier(0.4,0,0.2,1), visibility 0.32s;
           will-change: transform;
         }
         .ar-gallery-shelf.open {
           transform: translateY(0);
+          visibility: visible;
         }
 
         /* Fila de imágenes + flechas */
@@ -470,46 +520,30 @@ export default function ARPage() {
           cursor: default;
         }
 
-        /* Tarjeta de cada pictograma */
+        /* Tarjeta de cada pictograma (Texto) */
         .ar-gallery-card {
           flex-shrink: 0;
-          width: 90px;
-          height: 90px;
-          border-radius: 16px;
-          overflow: hidden;
-          border: 3px solid rgba(255,255,255,0.25);
-          background: rgba(255,255,255,0.08);
+          min-width: 90px;
+          padding: 12px 18px;
+          border-radius: 20px;
+          border: 2px solid rgba(255,255,255,0.25);
+          background: rgba(255,255,255,0.15);
+          color: #fff;
+          font-size: 1rem;
+          font-weight: bold;
           cursor: pointer;
-          transition: transform 0.18s ease, border-color 0.18s ease;
+          transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
           display: flex;
           align-items: center;
           justify-content: center;
+          text-align: center;
+          white-space: nowrap;
+          box-shadow: 0 4px 10px rgba(0,0,0,0.3);
         }
         .ar-gallery-card:active {
           transform: scale(0.93);
           border-color: rgba(255,255,255,0.8);
-        }
-        .ar-gallery-card img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-        /* Fallback si no hay imagen */
-        .ar-gallery-card-fallback {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 4px;
-          color: rgba(255,255,255,0.7);
-          font-size: 11px;
-          font-family: sans-serif;
-          text-align: center;
-          padding: 6px;
-        }
-        .ar-gallery-card-fallback span {
-          font-size: 28px;
+          background: rgba(255,255,255,0.25);
         }
 
         /* Indicadores de página */
@@ -559,6 +593,31 @@ export default function ARPage() {
         </Link>
       </div>
 
+      {/* Contador de cuenta regresiva en top-right */}
+      <div
+        id="ar-countdown-timer"
+        style={{
+          position: 'fixed',
+          top: '1rem',
+          right: '1rem',
+          zIndex: 9999,
+          display: 'none',
+          alignItems: 'center',
+          gap: '0.4rem',
+          background: 'rgba(0,0,0,0.55)',
+          color: '#fff',
+          padding: '0.45rem 0.9rem',
+          borderRadius: '2rem',
+          fontSize: '0.9rem',
+          fontWeight: 600,
+          fontFamily: 'monospace',
+          backdropFilter: 'blur(6px)',
+          border: '1px solid rgba(255,255,255,0.18)',
+        }}
+      >
+        ⏱️ 25s
+      </div>
+
       {/* ---- Galería de pictogramas ---- */}
       <div className="ar-gallery-panel" ref={galleryRef}>
         {/* Panel deslizable (se muestra por encima del botón) */}
@@ -580,17 +639,9 @@ export default function ARPage() {
                 key={target.id}
                 className="ar-gallery-card"
                 onClick={() => playVideoManually(target)}
-                aria-label={`Reproducir pictograma ${target.index + 1}`}
+                aria-label={`Reproducir acción ${target.label}`}
               >
-                {target.imageSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={target.imageSrc} alt={`Pictograma ${target.index + 1}`} />
-                ) : (
-                  <div className="ar-gallery-card-fallback">
-                    <span>🖼️</span>
-                    {target.index + 1}
-                  </div>
-                )}
+                {target.label}
               </button>
             ))}
 
