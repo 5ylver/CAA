@@ -24,10 +24,8 @@ export default function ARPage() {
   const [mounted, setMounted] = useState(false)
   const [isReady, setIsReady] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
-  const [galleryPage, setGalleryPage] = useState(0)
-  const ITEMS_PER_PAGE = 3
-  const totalPages = Math.ceil(AR_TARGETS.length / ITEMS_PER_PAGE)
   const galleryRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMounted(true)
@@ -76,7 +74,7 @@ export default function ARPage() {
         timeLeftMs -= 1000
         if (timeLeftMs <= 0) {
           clearInterval(interval)
-            ; (window as any).__arCountdownInterval = null
+          ;(window as any).__arCountdownInterval = null
           timerEl.style.display = 'none'
           onFinish()
         } else {
@@ -84,7 +82,7 @@ export default function ARPage() {
         }
       }, 1000)
 
-        ; (window as any).__arCountdownInterval = interval
+      ;(window as any).__arCountdownInterval = interval
     }
 
     const stopARCountdown = () => {
@@ -94,12 +92,12 @@ export default function ARPage() {
       }
       if ((window as any).__arCountdownInterval) {
         clearInterval((window as any).__arCountdownInterval)
-          ; (window as any).__arCountdownInterval = null
+        ;(window as any).__arCountdownInterval = null
       }
     }
 
-      ; (window as any).startARCountdown = startARCountdown
-      ; (window as any).stopARCountdown = stopARCountdown
+    ;(window as any).startARCountdown = startARCountdown
+    ;(window as any).stopARCountdown = stopARCountdown
 
     return () => {
       stopARCountdown()
@@ -211,7 +209,7 @@ export default function ARPage() {
               self.el.addEventListener('targetFound', () => {
                 // 1. Cancela cualquier temporizador de cuenta regresiva
                 if ((window as any).stopARCountdown) {
-                  ; (window as any).stopARCountdown()
+                  ;(window as any).stopARCountdown()
                 }
 
                 // 2. Ocultar todos los videos flotantes activos
@@ -239,7 +237,7 @@ export default function ARPage() {
 
                 // 5. Reproduce el video actual
                 if (currentVideo) {
-                  ; (window as any).__arActiveVideo = currentVideo
+                  ;(window as any).__arActiveVideo = currentVideo
                   currentVideo.classList.remove('ar-overlay-active')
                   currentVideo.classList.add('ar-video-hidden')
 
@@ -291,12 +289,12 @@ export default function ARPage() {
 
                   // Iniciar la cuenta regresiva de 25s
                   if ((window as any).startARCountdown) {
-                    ; (window as any).startARCountdown(OVERLAY_DURATION_MS, () => {
+                    ;(window as any).startARCountdown(OVERLAY_DURATION_MS, () => {
                       currentVideo.classList.remove('ar-overlay-active')
                       currentVideo.classList.add('ar-video-hidden')
                       currentVideo.pause()
                       currentVideo.currentTime = 0
-                        ; (window as any).__arActiveVideo = null
+                      ;(window as any).__arActiveVideo = null
                     })
                   }
                 }
@@ -321,14 +319,14 @@ export default function ARPage() {
 
     // Cancela la cuenta regresiva si está activa
     if ((window as any).stopARCountdown) {
-      ; (window as any).stopARCountdown()
+      ;(window as any).stopARCountdown()
     }
 
     // Oculta cualquier video activo anterior
     document.querySelectorAll('.ar-overlay-active').forEach((el: any) => {
       el.classList.remove('ar-overlay-active')
       el.classList.add('ar-video-hidden')
-        ; (el as HTMLVideoElement).pause()
+      ;(el as HTMLVideoElement).pause()
     })
 
     // Muestra este video como overlay 2D
@@ -336,16 +334,16 @@ export default function ARPage() {
     video.classList.remove('ar-video-hidden')
     video.classList.add('ar-overlay-active')
     video.play().catch(e => console.warn('Autoplay bloqueado desde galería', e))
-      ; (window as any).__arActiveVideo = video
+    ;(window as any).__arActiveVideo = video
 
     // Inicia cuenta regresiva
     if ((window as any).startARCountdown) {
-      ; (window as any).startARCountdown(OVERLAY_DURATION_MS, () => {
+      ;(window as any).startARCountdown(OVERLAY_DURATION_MS, () => {
         video.classList.remove('ar-overlay-active')
         video.classList.add('ar-video-hidden')
         video.pause()
         video.currentTime = 0
-          ; (window as any).__arActiveVideo = null
+        ;(window as any).__arActiveVideo = null
       })
     }
 
@@ -353,14 +351,22 @@ export default function ARPage() {
     setGalleryOpen(false)
   }
 
+  // Funciones de desplazamiento del carrusel
+  const scrollLeft = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: -180, behavior: 'smooth' })
+    }
+  }
+
+  const scrollRight = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: 180, behavior: 'smooth' })
+    }
+  }
+
   if (!mounted) {
     return null
   }
-
-  const visibleTargets = AR_TARGETS.slice(
-    galleryPage * ITEMS_PER_PAGE,
-    (galleryPage + 1) * ITEMS_PER_PAGE
-  )
 
   return (
     <>
@@ -489,47 +495,84 @@ export default function ARPage() {
         }
 
         /* Fila de imágenes + flechas */
-        .ar-gallery-row {
+        .ar-gallery-container {
+          position: relative;
+          width: 100%;
+          max-width: 600px;
           display: flex;
           align-items: center;
-          gap: 10px;
-          padding: 0 8px;
+          justify-content: center;
+          padding: 0 54px;
+          box-sizing: border-box;
         }
 
-        /* Botones de navegación */
-        .ar-gallery-arrow {
-          flex-shrink: 0;
+        /* Contenedor de desplazamiento */
+        .ar-gallery-scroll {
+          width: 100%;
+          display: flex;
+          gap: 12px;
+          overflow-x: auto;
+          scroll-behavior: smooth;
+          scrollbar-width: none; /* Firefox */
+          -ms-overflow-style: none; /* IE y Edge */
+          padding: 8px 0;
+        }
+        .ar-gallery-scroll::-webkit-scrollbar {
+          display: none; /* Chrome, Safari y Opera */
+        }
+
+        /* Botones de navegación (Flechas fijas a los extremos del panel) */
+        .ar-gallery-arrow-left {
+          position: absolute;
+          left: 10px;
+          z-index: 10;
           width: 40px;
           height: 40px;
           border-radius: 50%;
-          background: rgba(255,255,255,0.12);
+          background: rgba(255,255,255,0.15);
           border: 1.5px solid rgba(255,255,255,0.3);
           color: #fff;
-          font-size: 18px;
+          font-size: 20px;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: background 0.2s;
+          transition: background 0.2s, transform 0.1s;
+          backdrop-filter: blur(6px);
         }
-        .ar-gallery-arrow:active {
-          background: rgba(255,255,255,0.28);
+        .ar-gallery-arrow-right {
+          position: absolute;
+          right: 10px;
+          z-index: 10;
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          background: rgba(255,255,255,0.15);
+          border: 1.5px solid rgba(255,255,255,0.3);
+          color: #fff;
+          font-size: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: background 0.2s, transform 0.1s;
+          backdrop-filter: blur(6px);
         }
-        .ar-gallery-arrow:disabled {
-          opacity: 0.3;
-          cursor: default;
+        .ar-gallery-arrow-left:active, .ar-gallery-arrow-right:active {
+          transform: scale(0.92);
+          background: rgba(255,255,255,0.3);
         }
 
         /* Tarjeta de cada pictograma (Texto) */
         .ar-gallery-card {
           flex-shrink: 0;
-          min-width: 90px;
-          padding: 12px 18px;
+          min-width: 100px;
+          padding: 14px 20px;
           border-radius: 20px;
           border: 2px solid rgba(255,255,255,0.25);
           background: rgba(255,255,255,0.15);
           color: #fff;
-          font-size: 1rem;
+          font-size: 1.05rem;
           font-weight: bold;
           cursor: pointer;
           transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
@@ -544,22 +587,6 @@ export default function ARPage() {
           transform: scale(0.93);
           border-color: rgba(255,255,255,0.8);
           background: rgba(255,255,255,0.25);
-        }
-
-        /* Indicadores de página */
-        .ar-gallery-dots {
-          display: flex;
-          gap: 6px;
-        }
-        .ar-gallery-dot {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: rgba(255,255,255,0.3);
-          transition: background 0.2s;
-        }
-        .ar-gallery-dot.active {
-          background: #fff;
         }
       `}</style>
 
@@ -622,51 +649,39 @@ export default function ARPage() {
       <div className="ar-gallery-panel" ref={galleryRef}>
         {/* Panel deslizable (se muestra por encima del botón) */}
         <div className={`ar-gallery-shelf${galleryOpen ? ' open' : ''}`}>
-          <div className="ar-gallery-row">
+          <div className="ar-gallery-container">
             {/* Flecha izquierda */}
             <button
-              className="ar-gallery-arrow"
-              onClick={() => setGalleryPage(p => Math.max(0, p - 1))}
-              disabled={galleryPage === 0}
-              aria-label="Página anterior"
+              className="ar-gallery-arrow-left"
+              onClick={scrollLeft}
+              aria-label="Desplazar a la izquierda"
             >
               ‹
             </button>
 
-            {/* Pictogramas visibles */}
-            {visibleTargets.map((target) => (
-              <button
-                key={target.id}
-                className="ar-gallery-card"
-                onClick={() => playVideoManually(target)}
-                aria-label={`Reproducir acción ${target.label}`}
-              >
-                {target.label}
-              </button>
-            ))}
+            {/* Contenedor de desplazamiento */}
+            <div className="ar-gallery-scroll" ref={scrollRef}>
+              {AR_TARGETS.map((target) => (
+                <button
+                  key={target.id}
+                  className="ar-gallery-card"
+                  onClick={() => playVideoManually(target)}
+                  aria-label={`Reproducir acción ${target.label}`}
+                >
+                  {target.label}
+                </button>
+              ))}
+            </div>
 
             {/* Flecha derecha */}
             <button
-              className="ar-gallery-arrow"
-              onClick={() => setGalleryPage(p => Math.min(totalPages - 1, p + 1))}
-              disabled={galleryPage >= totalPages - 1}
-              aria-label="Página siguiente"
+              className="ar-gallery-arrow-right"
+              onClick={scrollRight}
+              aria-label="Desplazar a la derecha"
             >
               ›
             </button>
           </div>
-
-          {/* Indicadores de página */}
-          {totalPages > 1 && (
-            <div className="ar-gallery-dots">
-              {Array.from({ length: totalPages }).map((_, i) => (
-                <div
-                  key={i}
-                  className={`ar-gallery-dot${i === galleryPage ? ' active' : ''}`}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Botón de apertura / cierre */}
