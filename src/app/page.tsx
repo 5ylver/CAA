@@ -1,65 +1,195 @@
-import Image from 'next/image'
+'use client'
 
-export default function Home() {
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+
+
+
+import './ar/ar.css'
+import { useARScripts } from './ar/hooks/useARScripts'
+import { ARTarget } from './ar/types'
+import { AR_TARGETS, OVERLAY_DURATION_MS } from './ar/config'
+import { ARCountdownTimer } from './ar/components/ARCountdownTimer'
+import ARScene from './ar/components/ARScene'
+import { ARGallery } from './ar/components/ARGallery'
+
+export default function Page() {
+  const isReady = useARScripts()
+  const [galleryOpen, setGalleryOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Registrar temporizador de regresiva
+  useEffect(() => {
+    if (!mounted) return
+
+    const startARCountdown = (durationMs: number, onFinish: () => void) => {
+      const timerEl = document.getElementById('ar-countdown-timer')
+      if (!timerEl) return
+
+      if (window.__arCountdownInterval) {
+        clearInterval(window.__arCountdownInterval)
+      }
+
+      let timeLeftMs = durationMs
+      timerEl.style.display = 'flex'
+      timerEl.innerText = `⏱️ ${Math.ceil(timeLeftMs / 1000)}s`
+
+      const interval = setInterval(() => {
+        timeLeftMs -= 1000
+        if (timeLeftMs <= 0) {
+          clearInterval(interval)
+          window.__arCountdownInterval = null
+          timerEl.style.display = 'none'
+          onFinish()
+        } else {
+          timerEl.innerText = `⏱️ ${Math.ceil(timeLeftMs / 1000)}s`
+        }
+      }, 1000)
+
+      window.__arCountdownInterval = interval
+    }
+
+    const stopARCountdown = () => {
+      const timerEl = document.getElementById('ar-countdown-timer')
+      if (timerEl) {
+        timerEl.style.display = 'none'
+      }
+      if (window.__arCountdownInterval) {
+        clearInterval(window.__arCountdownInterval)
+        window.__arCountdownInterval = null
+      }
+    }
+
+    window.startARCountdown = startARCountdown
+    window.stopARCountdown = stopARCountdown
+
+    return () => {
+      stopARCountdown()
+      delete window.startARCountdown
+      delete window.stopARCountdown
+    }
+  }, [mounted])
+
+  // Reproduce un video (modo 2D overlay)
+  const playVideoManually = (target: ARTarget) => {
+    const video = document.getElementById(target.id) as HTMLVideoElement
+    if (!video) return
+
+    // Cancela la cuenta regresiva si está activa
+    if (window.stopARCountdown) {
+      window.stopARCountdown()
+    }
+
+    // Oculta cualquier video activo anterior
+    document.querySelectorAll('.ar-overlay-active').forEach((el: any) => {
+      el.classList.remove('ar-overlay-active')
+      el.classList.add('ar-video-hidden')
+        ; (el as HTMLVideoElement).pause()
+    })
+
+    // Muestra este video como overlay 2D
+    video.currentTime = 0
+    video.classList.remove('ar-video-hidden')
+    video.classList.add('ar-overlay-active')
+    video.play().catch(e => console.warn('Autoplay bloqueado desde galería', e))
+    window.__arActiveVideo = video
+
+    // Inicia cuenta regresiva
+    if (window.startARCountdown) {
+      window.startARCountdown(OVERLAY_DURATION_MS, () => {
+        video.classList.remove('ar-overlay-active')
+        video.classList.add('ar-video-hidden')
+        video.pause()
+        video.currentTime = 0
+        window.__arActiveVideo = null
+      })
+    }
+
+    // Cerrar la galería al reproducir
+    setGalleryOpen(false)
+  }
+
+  if (!mounted) {
+    return null
+  }
+
   return (
-    <div className="flex flex-1 flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex w-full max-w-3xl flex-1 flex-col items-center justify-between bg-white px-16 py-32 sm:items-start dark:bg-black">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl leading-10 font-semibold tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{' '}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{' '}
-            or the{' '}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{' '}
-            center.
-          </p>
+    <>
+      {/* Contenedor de videos fuera de a-scene para manipulación 2D */}
+      <div id="ar-videos-container">
+        {AR_TARGETS.map((target) => (
+          <video
+            key={target.id}
+            id={target.id}
+            src={target.videoSrc}
+            preload="none"
+            playsInline
+            webkit-playsinline="true"
+            loop
+            crossOrigin="anonymous"
+            className="ar-video-hidden"
+          />
+        ))}
+      </div>
+
+      <div
+        style={{
+          position: 'fixed',
+          top: '1rem',
+          left: '1rem',
+          zIndex: 9999,
+        }}
+      >
+        <Link
+          href="/"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            background: 'rgba(0,0,0,0.55)',
+            color: '#fff',
+            padding: '0.45rem 0.9rem',
+            borderRadius: '2rem',
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            textDecoration: 'none',
+            backdropFilter: 'blur(6px)',
+            border: '1px solid rgba(255,255,255,0.18)',
+          }}
+        >
+          ← Volver
+        </Link>
+      </div>
+
+      <ARCountdownTimer />
+
+      <ARGallery
+        targets={AR_TARGETS}
+        galleryOpen={galleryOpen}
+        setGalleryOpen={setGalleryOpen}
+        playVideoManually={playVideoManually}
+      />
+
+      {!isReady && (
+        <div
+          style={{
+            display: 'flex',
+            height: '100vh',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#000',
+            color: '#fff',
+          }}
+        >
+          Cargando cámara y entorno AR...
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="bg-foreground text-background flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 transition-colors hover:bg-[#383838] md:w-[158px] dark:hover:bg-[#ccc]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] md:w-[158px] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      )}
+
+      {isReady && <ARScene targets={AR_TARGETS} />}
+    </>
   )
 }

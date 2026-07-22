@@ -2,10 +2,10 @@ import { ARTarget } from './types'
 
 // targetIndex corresponde al orden de las imágenes de targets.mind
 export const AR_TARGETS: ARTarget[] = [
-  { index: 0, id: 'video-0', videoSrc: '/ar/video77.mp4', label: 'No gritar' },
-  { index: 1, id: 'video-1', videoSrc: '/ar/salida2.mp4', label: 'Sentarse' },
-  { index: 2, id: 'video-2', videoSrc: '/ar/aa.mp4', label: 'No golpear' },
-  { index: 3, id: 'video-3', videoSrc: '/ar/bb.mp4', label: 'No empujar' },
+  { index: 0, id: 'video-0', videoSrc: '/ar/gritar.mp4', label: 'No gritar' },
+  { index: 1, id: 'video-1', videoSrc: '/ar/sentarse.mp4', label: 'Sentarse' },
+  { index: 2, id: 'video-2', videoSrc: '/ar/golpear.mp4', label: 'No golpear' },
+  { index: 3, id: 'video-3', videoSrc: '/ar/empujar.mp4', label: 'No empujar' },
   { index: 4, id: 'video-4', videoSrc: '/ar/cry.mp4', label: 'No llorar' },
   { index: 5, id: 'video-5', videoSrc: '/ar/mano.mp4', label: 'Levantar la mano' },
   { index: 6, id: 'video-6', videoSrc: '/ar/aplauso.mp4', label: 'Aplausos' },
