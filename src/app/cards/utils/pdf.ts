@@ -33,8 +33,8 @@ export const generatePDF = async (selectedTargets: ARTarget[], gridSize: number)
 
   const pageWidth = 210
   const pageHeight = 297
-  const margin = 15
-  const gap = 10 // Espacio entre imágenes en mm
+  const margin = 4
+  const gap = 4
 
   const usableWidth = pageWidth - margin * 2
   const usableHeight = pageHeight - margin * 2
@@ -91,9 +91,9 @@ export const generatePDF = async (selectedTargets: ARTarget[], gridSize: number)
           pdf.setFontSize(12)
           pdf.setTextColor(100, 100, 100)
 
-          const textWidth = pdf.getTextWidth(target.label)
-          const textX = x + (cellWidth - textWidth) / 2
-          pdf.text(target.label, textX, y + cellHeight + 6)
+          // const textWidth = pdf.getTextWidth(target.label)
+          // const textX = x + (cellWidth - textWidth) / 2
+          // pdf.text(target.label, textX, y + cellHeight + 6)
         } catch (e) {
           console.error('Error renderizando imagen en PDF', e)
         }

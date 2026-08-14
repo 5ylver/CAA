@@ -2,6 +2,7 @@ export interface ARTarget {
   index: number
   id: string
   videoSrc: string
+  imageSrc: string
   label: string
 }
 
