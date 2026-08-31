@@ -142,6 +142,8 @@ export default function ARPage() {
           top: '1rem',
           left: '1rem',
           zIndex: 9999,
+          display: 'flex',
+          gap: '0.5rem',
         }}
       >
         <Link
@@ -161,7 +163,26 @@ export default function ARPage() {
             border: '1px solid rgba(255,255,255,0.18)',
           }}
         >
-          ← Volver
+          ← Inicio
+        </Link>
+        <Link
+          href="/cards"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            background: 'rgba(0,0,0,0.55)',
+            color: '#fff',
+            padding: '0.45rem 0.9rem',
+            borderRadius: '2rem',
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            textDecoration: 'none',
+            backdropFilter: 'blur(6px)',
+            border: '1px solid rgba(255,255,255,0.18)',
+          }}
+        >
+          🖨️ Tarjetas
         </Link>
       </div>
 
