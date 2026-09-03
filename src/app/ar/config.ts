@@ -10,6 +10,10 @@ export const AR_TARGETS: ARTarget[] = [
   { index: 5, id: 'video-5', videoSrc: '/ar/mano.mp4', imageSrc: '/img/mano.jpg', label: 'Levantar la mano' },
   { index: 6, id: 'video-6', videoSrc: '/ar/aplauso.mp4', imageSrc: '/img/aplauso.png', label: 'Aplausos' },
   { index: 7, id: 'video-7', videoSrc: '/ar/silencio.mp4', imageSrc: '/img/silencio.png', label: 'Silencio' },
+  { index: 8, id: 'video-8', videoSrc: '/ar/manos.mp4', imageSrc: '/img/manos.jpg', label: 'Lavarse las manos' },
+  { index: 9, id: 'video-9', videoSrc: '/ar/dientes.mp4', imageSrc: '/img/dientes.jpg', label: 'Lavarse los dientes' },
+  { index: 10, id: 'video-10', videoSrc: '/ar/compartir.mp4', imageSrc: '/img/compartir.jpg', label: 'Compartir' },
+  { index: 11, id: 'video-11', videoSrc: '/ar/ayudar.mp4', imageSrc: '/img/ayudar.jpg', label: 'Ayudar' },
 ]
 
 // Duración en milisegundos del video en modo 2D flotante cuando se pierde el foco
