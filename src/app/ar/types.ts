@@ -4,6 +4,7 @@ export interface ARTarget {
   videoSrc: string
   imageSrc: string
   label: string
+  category?: string | null
 }
 
 declare global {

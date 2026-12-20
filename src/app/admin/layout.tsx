@@ -18,7 +18,7 @@ export default async function AdminLayout({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-8">
             <Link href="/admin" className="text-base font-bold tracking-tight">
-              CAA <span className="text-indigo-600">· Admin</span>
+              CAA <span className="text-indigo-600">| Admin</span>
             </Link>
             <AdminNav />
           </div>

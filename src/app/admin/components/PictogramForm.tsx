@@ -4,6 +4,7 @@ import type { Pictogram } from '@/lib/pictograms'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { CATEGORIES, CATEGORY_META, PictogramCategory } from '@/lib/categories'
 import { readError, uploadFile } from '../lib/api'
 
 interface PictogramFormProps {
@@ -21,6 +22,7 @@ export function PictogramForm({ mode, initial }: PictogramFormProps) {
   const [id, setId] = useState(initial?.id ?? '')
   const [label, setLabel] = useState(initial?.label ?? '')
   const [sortOrder, setSortOrder] = useState(String(initial?.sortOrder ?? 0))
+  const [category, setCategory] = useState<PictogramCategory | ''>(initial?.category ?? '')
   const [active, setActive] = useState(initial?.active ?? true)
   const [video, setVideo] = useState<File | null>(null)
   const [image, setImage] = useState<File | null>(null)
@@ -42,6 +44,7 @@ export function PictogramForm({ mode, initial }: PictogramFormProps) {
           label,
           sortOrder: order,
           active,
+          category: category || undefined,
         }
         if (video)
           body.videoUrl = await uploadFile(video, `pictograms/${initial.id}`)
@@ -55,6 +58,7 @@ export function PictogramForm({ mode, initial }: PictogramFormProps) {
         if (!res.ok) throw new Error(await readError(res))
       } else {
         if (!video || !image) throw new Error('Selecciona el vídeo y la imagen')
+        if (!category) throw new Error('Selecciona una categoría')
         const newId = id.trim()
         const videoUrl = await uploadFile(video, `pictograms/${newId}`)
         const imageUrl = await uploadFile(image, `pictograms/${newId}`)
@@ -65,6 +69,7 @@ export function PictogramForm({ mode, initial }: PictogramFormProps) {
             id: newId,
             label,
             sortOrder: order,
+            category,
             active,
             videoUrl,
             imageUrl,
@@ -103,6 +108,25 @@ export function PictogramForm({ mode, initial }: PictogramFormProps) {
               <span className="mt-1 block text-xs text-slate-500">
                 Solo minúsculas, números y guiones. No se puede cambiar después.
               </span>
+            </label>
+
+            <label className="block text-sm">
+              <span className="mb-1 block font-medium text-slate-700">
+                Categoría
+              </span>
+              <select
+                required={!editing}
+                value={category}
+                onChange={(e) => setCategory(e.target.value as PictogramCategory | '')}
+                className={inputClass}
+              >
+                <option value="">Selecciona…</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_META[c].label}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label className="block text-sm">

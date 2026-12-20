@@ -16,7 +16,7 @@ interface SelectableTarget extends ARTarget {
 
 export default function CardsPage() {
   const [targets, setTargets] = useState<SelectableTarget[]>([])
-  const [gridSize, setGridSize] = useState<number>(4) // Default 4 images per page
+  const [gridSize, setGridSize] = useState<number>(4) // Tarjetas por hoja
   const [isGenerating, setIsGenerating] = useState(false)
 
   useEffect(() => {
@@ -34,7 +34,11 @@ export default function CardsPage() {
   }, [])
 
   const toggleSelection = (id: string) => {
-    setTargets(targets.map((t) => (t.id === id ? { ...t, selected: !t.selected } : t)))
+    setTargets((prev) => prev.map((t) => (t.id === id ? { ...t, selected: !t.selected } : t)))
+  }
+
+  const setAll = (selected: boolean) => {
+    setTargets((prev) => prev.map((t) => ({ ...t, selected })))
   }
 
   const handleGeneratePDF = async () => {
@@ -47,72 +51,49 @@ export default function CardsPage() {
     setIsGenerating(true)
     try {
       await generatePDF(selected, gridSize)
-    } catch (err: any) {
+    } catch (err) {
       console.error(err)
-      alert(err.message || 'Ocurrió un error al generar el documento.')
+      alert(err instanceof Error ? err.message : 'Ocurrió un error al generar el documento.')
     } finally {
       setIsGenerating(false)
     }
   }
 
-  const handleSelectAll = () => {
-    setTargets(targets.map((t) => ({ ...t, selected: true })))
-  }
-
-  const handleDeselectAll = () => {
-    setTargets(targets.map((t) => ({ ...t, selected: false })))
-  }
-
   const selectedCount = targets.filter((t) => t.selected).length
 
   return (
-    <main className="min-h-screen bg-gray-900 text-white p-6 md:p-12 font-sans">
-      <div className="max-w-6xl mx-auto">
-        {/* Encabezado y Navegación */}
-        <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-6">
+    <main
+      className="min-h-screen bg-[#FFF7EC] px-6 py-8 text-[#1F2A44] md:px-14"
+      style={{ fontFamily: 'var(--font-nunito), system-ui, sans-serif' }}
+    >
+      <div className="mx-auto flex max-w-6xl flex-col gap-8">
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
-              Tarjetas de Pictogramas AR
+            <h1 className="text-4xl leading-tight font-black tracking-tight md:text-5xl">
+              Tarjetas de <span className="text-[#3B8BD9]">pictogramas</span>
             </h1>
-            <p className="text-gray-400">
-              Configura, selecciona y descarga los marcadores oficiales para usarlos con la cámara
-              AR.
+            <p className="mt-2 text-lg text-[#3D4760]">
+              Elige las que quieras imprimir y descárgalas en un PDF.
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-gray-300 font-semibold py-3 px-6 rounded-full border border-gray-700 shadow-md transition-transform hover:scale-105 active:scale-95"
+              className="rounded-full border-[3px] border-[#1F2A44] bg-white px-5 py-2.5 text-base font-extrabold shadow-[0_5px_0_#1F2A44] transition-transform hover:-translate-y-0.5"
             >
               ← Inicio
             </Link>
             <Link
               href="/ar"
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95"
+              className="rounded-full bg-[#E8554E] px-5 py-2.5 text-base font-extrabold text-white shadow-[0_5px_0_#B93F39] transition-transform hover:-translate-y-0.5"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                />
-              </svg>
-              Iniciar Experiencia AR
+              Abrir la cámara
             </Link>
           </div>
-        </div>
+        </header>
 
-        {/* Panel de Herramientas */}
-        <div className="bg-gray-800 rounded-3xl p-6 md:p-8 shadow-xl border border-gray-700 mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+        <div className="flex flex-wrap items-start gap-8">
+          <aside className="flex w-full flex-col gap-6 rounded-[28px] bg-white p-7 shadow-[0_8px_0_#1F2A4414] lg:sticky lg:top-6 lg:w-80 lg:shrink-0">
             <GridSizeSelector gridSize={gridSize} setGridSize={setGridSize} />
             <PDFDownloader
               selectedCount={selectedCount}
@@ -120,16 +101,17 @@ export default function CardsPage() {
               isGenerating={isGenerating}
               onGenerate={handleGeneratePDF}
             />
-          </div>
-        </div>
+          </aside>
 
-        {/* Galería de Selección */}
-        <CardSelectorGrid
-          targets={targets}
-          onToggle={toggleSelection}
-          onSelectAll={handleSelectAll}
-          onDeselectAll={handleDeselectAll}
-        />
+          <section className="min-w-0 flex-1">
+            <CardSelectorGrid
+              targets={targets}
+              onToggle={toggleSelection}
+              onSelectAll={() => setAll(true)}
+              onDeselectAll={() => setAll(false)}
+            />
+          </section>
+        </div>
       </div>
     </main>
   )
