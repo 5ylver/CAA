@@ -7,7 +7,7 @@ import { ARCountdownTimer } from './components/ARCountdownTimer'
 import { ARGallery } from './components/ARGallery'
 import { ARScene } from './components/ARScene'
 
-import { AR_TARGETS, OVERLAY_DURATION_MS } from './config'
+import { OVERLAY_DURATION_MS } from './config'
 import { useARScripts } from './hooks/useARScripts'
 import { ARTarget } from './types'
 
@@ -17,9 +17,28 @@ export default function ARPage() {
   const isReady = useARScripts()
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [targets, setTargets] = useState<ARTarget[]>([])
+  const [targetsLoaded, setTargetsLoaded] = useState(false)
 
   useEffect(() => {
     setMounted(true)
+  }, [])
+
+  // Catálogo desde la API: solo pictogramas activos y compilados en targets.mind
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/pictograms')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.statusText))))
+      .then((data: ARTarget[]) => {
+        if (!cancelled) setTargets(data)
+      })
+      .catch((err) => console.error('No se pudieron cargar los pictogramas', err))
+      .finally(() => {
+        if (!cancelled) setTargetsLoaded(true)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   // Registrar temporizador de regresiva
@@ -121,7 +140,7 @@ export default function ARPage() {
     <>
       {/* Contenedor de videos fuera de a-scene para manipulación 2D */}
       <div id="ar-videos-container">
-        {AR_TARGETS.map((target) => (
+        {targets.map((target) => (
           <video
             key={target.id}
             id={target.id}
@@ -191,7 +210,7 @@ export default function ARPage() {
 
       {/* Galería deslizante de pictogramas */}
       <ARGallery
-        targets={AR_TARGETS}
+        targets={targets}
         galleryOpen={galleryOpen}
         setGalleryOpen={setGalleryOpen}
         playVideoManually={playVideoManually}
@@ -213,7 +232,7 @@ export default function ARPage() {
       )}
 
       {/* Escena 3D de RA */}
-      {isReady && <ARScene targets={AR_TARGETS} />}
+      {isReady && targetsLoaded && <ARScene targets={targets} />}
     </>
   )
 }

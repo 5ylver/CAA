@@ -7,7 +7,6 @@ import { CardSelectorGrid } from './components/CardSelectorGrid'
 import { GridSizeSelector } from './components/GridSizeSelector'
 import { PDFDownloader } from './components/PDFDownloader'
 
-import { AR_TARGETS } from '../ar/config'
 import { ARTarget } from '../ar/types'
 import { generatePDF } from './utils/pdf'
 
@@ -21,8 +20,17 @@ export default function CardsPage() {
   const [isGenerating, setIsGenerating] = useState(false)
 
   useEffect(() => {
-    // Inicializar los targets basándonos en la configuración AR_TARGETS
-    setTargets(AR_TARGETS.map((t) => ({ ...t, selected: true })))
+    // Catálogo desde la API, con todos los pictogramas seleccionados por defecto
+    let cancelled = false
+    fetch('/api/pictograms')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.statusText))))
+      .then((data: ARTarget[]) => {
+        if (!cancelled) setTargets(data.map((t) => ({ ...t, selected: true })))
+      })
+      .catch((err) => console.error('No se pudieron cargar los pictogramas', err))
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const toggleSelection = (id: string) => {
