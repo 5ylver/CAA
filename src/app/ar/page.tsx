@@ -18,21 +18,26 @@ export default function ARPage() {
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [targets, setTargets] = useState<ARTarget[]>([])
+  const [targetsSrc, setTargetsSrc] = useState('/ar/targets.mind')
   const [targetsLoaded, setTargetsLoaded] = useState(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  // Catálogo desde la API: solo pictogramas activos y compilados en targets.mind
+  // Catálogo y archivo de reconocimiento desde la API
   useEffect(() => {
     let cancelled = false
-    fetch('/api/pictograms')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.statusText))))
-      .then((data: ARTarget[]) => {
-        if (!cancelled) setTargets(data)
+    Promise.all([
+      fetch('/api/pictograms').then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.statusText)))),
+      fetch('/api/ar-build').then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.statusText)))),
+    ])
+      .then(([catalog, build]: [ARTarget[], { targetsSrc: string }]) => {
+        if (cancelled) return
+        setTargets(catalog)
+        setTargetsSrc(build.targetsSrc)
       })
-      .catch((err) => console.error('No se pudieron cargar los pictogramas', err))
+      .catch((err) => console.error('No se pudo cargar la configuración de RA', err))
       .finally(() => {
         if (!cancelled) setTargetsLoaded(true)
       })
@@ -232,7 +237,7 @@ export default function ARPage() {
       )}
 
       {/* Escena 3D de RA */}
-      {isReady && targetsLoaded && <ARScene targets={targets} />}
+      {isReady && targetsLoaded && <ARScene targets={targets} targetsSrc={targetsSrc} />}
     </>
   )
 }

@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/admin', label: 'Inicio' },
   { href: '/admin/pictogramas', label: 'Pictogramas' },
   { href: '/admin/pictogramas/nuevo', label: 'Nuevo' },
+  { href: '/admin/ra', label: 'Realidad aumentada' },
 ]
 
 function isActive(href: string, pathname: string): boolean {

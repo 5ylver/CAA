@@ -2,14 +2,15 @@ import { ARTarget } from '../types'
 
 interface ARSceneProps {
   targets: ARTarget[]
+  targetsSrc: string
 }
 
 // Lógica 3D de tracking de imágenes y planos de video
-export function ARScene({ targets }: ARSceneProps) {
+export function ARScene({ targets, targetsSrc }: ARSceneProps) {
   return (
     <a-scene
       mindar-image={[
-        'imageTargetSrc: /ar/targets.mind',
+        `imageTargetSrc: ${targetsSrc}`,
         'autoStart: true',
         'uiLoading: yes',
         'uiError: yes',
