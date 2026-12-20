@@ -1,4 +1,5 @@
-// Usa: node --env-file=.env.local scripts/seed-pictograms.mjs
+// Uso: node --env-file=.env.local scripts/seed-pictograms.mjs
+// Es idempotente: no modifica filas existentes (ni etiquetas, estados, índices compilados ni categorías editadas desde el panel).
 import { readdirSync, readFileSync } from 'node:fs'
 import { neon } from '@neondatabase/serverless'
 
@@ -17,6 +18,7 @@ const SEED = [
     label: 'No gritar',
     video: '/ar/gritar.mp4',
     image: '/img/gritar.png',
+    category: 'calma',
   },
   {
     index: 1,
@@ -24,6 +26,7 @@ const SEED = [
     label: 'Sentarse',
     video: '/ar/sentarse.mp4',
     image: '/img/sentarse.jpeg',
+    category: 'cuerpo',
   },
   {
     index: 2,
@@ -31,6 +34,7 @@ const SEED = [
     label: 'No golpear',
     video: '/ar/golpear.mp4',
     image: '/img/golpear.png',
+    category: 'cuerpo',
   },
   {
     index: 3,
@@ -38,6 +42,7 @@ const SEED = [
     label: 'No empujar',
     video: '/ar/empujar.mp4',
     image: '/img/empujar.png',
+    category: 'cuerpo',
   },
   {
     index: 4,
@@ -45,6 +50,7 @@ const SEED = [
     label: 'No llorar',
     video: '/ar/cry.mp4',
     image: '/img/cry.png',
+    category: 'calma',
   },
   {
     index: 5,
@@ -52,6 +58,7 @@ const SEED = [
     label: 'Levantar la mano',
     video: '/ar/mano.mp4',
     image: '/img/mano.jpg',
+    category: 'social',
   },
   {
     index: 6,
@@ -59,6 +66,7 @@ const SEED = [
     label: 'Aplausos',
     video: '/ar/aplauso.mp4',
     image: '/img/aplauso.png',
+    category: 'social',
   },
   {
     index: 7,
@@ -66,6 +74,7 @@ const SEED = [
     label: 'Silencio',
     video: '/ar/silencio.mp4',
     image: '/img/silencio.png',
+    category: 'calma',
   },
   {
     index: 8,
@@ -73,6 +82,7 @@ const SEED = [
     label: 'Lavarse las manos',
     video: '/ar/manos.mp4',
     image: '/img/manos.jpg',
+    category: 'higiene',
   },
   {
     index: 9,
@@ -80,6 +90,7 @@ const SEED = [
     label: 'Lavarse los dientes',
     video: '/ar/dientes.mp4',
     image: '/img/dientes.jpg',
+    category: 'higiene',
   },
   {
     index: 10,
@@ -87,6 +98,7 @@ const SEED = [
     label: 'Compartir',
     video: '/ar/compartir.mp4',
     image: '/img/compartir.jpg',
+    category: 'social',
   },
   {
     index: 11,
@@ -94,6 +106,7 @@ const SEED = [
     label: 'Ayudar',
     video: '/ar/ayudar.mp4',
     image: '/img/ayudar.jpg',
+    category: 'social',
   },
 ]
 
@@ -108,10 +121,11 @@ for (const file of files) {
 
 for (const p of SEED) {
   await sql`
-    INSERT INTO pictograms (id, label, video_url, image_url, target_index, sort_order)
-    VALUES (${p.id}, ${p.label}, ${p.video}, ${p.image}, ${p.index}, ${p.index})
+    INSERT INTO pictograms (id, label, video_url, image_url, category, target_index, sort_order)
+    VALUES (${p.id}, ${p.label}, ${p.video}, ${p.image}, ${p.category}, ${p.index}, ${p.index})
     ON CONFLICT (id) DO NOTHING
   `
+  await sql`UPDATE pictograms SET category = ${p.category} WHERE id = ${p.id} AND category IS NULL`
 }
 
 console.log(`${SEED.length} pictogramas sembrados.`)
