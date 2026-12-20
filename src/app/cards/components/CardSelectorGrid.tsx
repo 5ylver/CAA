@@ -66,11 +66,9 @@ export function CardSelectorGrid({ targets, onToggle, onSelectAll, onDeselectAll
                     boxShadow: t.selected ? `0 8px 0 ${meta.color}55` : 'none',
                   }}
                 >
-                  <div
-                    className="grid h-28 place-items-center text-5xl font-black"
-                    style={{ backgroundColor: meta.tint, color: meta.color }}
-                  >
-                    {t.label.charAt(0)}
+                  <div className="grid h-32 place-items-center p-3" style={{ backgroundColor: meta.tint }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={t.imageSrc} alt={t.label} className="h-full w-full object-contain" loading="lazy" />
                   </div>
                   <div className="flex flex-col gap-0.5 px-3 py-3">
                     <span className="text-base font-extrabold text-[#1F2A44]">{t.label}</span>
