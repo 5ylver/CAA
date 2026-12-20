@@ -142,7 +142,7 @@ export default function ARPage() {
   }
 
   return (
-    <>
+    <div className="ar-root">
       {/* Contenedor de videos fuera de a-scene para manipulación 2D */}
       <div id="ar-videos-container">
         {targets.map((target) => (
@@ -160,55 +160,14 @@ export default function ARPage() {
         ))}
       </div>
 
-      <div
-        style={{
-          position: 'fixed',
-          top: '1rem',
-          left: '1rem',
-          zIndex: 9999,
-          display: 'flex',
-          gap: '0.5rem',
-        }}
-      >
-        <Link
-          href="/"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            background: 'rgba(0,0,0,0.55)',
-            color: '#fff',
-            padding: '0.45rem 0.9rem',
-            borderRadius: '2rem',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            textDecoration: 'none',
-            backdropFilter: 'blur(6px)',
-            border: '1px solid rgba(255,255,255,0.18)',
-          }}
-        >
+      <nav className="ar-nav" aria-label="Navegación">
+        <Link href="/" className="ar-nav-link">
           ← Inicio
         </Link>
-        <Link
-          href="/cards"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            background: 'rgba(0,0,0,0.55)',
-            color: '#fff',
-            padding: '0.45rem 0.9rem',
-            borderRadius: '2rem',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            textDecoration: 'none',
-            backdropFilter: 'blur(6px)',
-            border: '1px solid rgba(255,255,255,0.18)',
-          }}
-        >
-          🖨️ Tarjetas
+        <Link href="/cards" className="ar-nav-link">
+          Tarjetas
         </Link>
-      </div>
+      </nav>
 
       {/* Contador de cuenta regresiva */}
       <ARCountdownTimer />
@@ -222,22 +181,11 @@ export default function ARPage() {
       />
 
       {!isReady && (
-        <div
-          style={{
-            display: 'flex',
-            height: '100vh',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: '#000',
-            color: '#fff',
-          }}
-        >
-          Cargando cámara y entorno AR...
-        </div>
+        <div className="ar-loading">Cargando cámara y entorno AR...</div>
       )}
 
       {/* Escena 3D de RA */}
       {isReady && targetsLoaded && <ARScene targets={targets} targetsSrc={targetsSrc} />}
-    </>
+    </div>
   )
 }

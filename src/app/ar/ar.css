@@ -23,11 +23,11 @@ body {
   max-width: 360px !important;
   aspect-ratio: 1/1 !important;
   background-color: #000 !important;
-  border-radius: 24px !important;
+  border-radius: 28px !important;
   overflow: hidden !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45) !important;
   z-index: 9998 !important;
-  border: 6px solid #fff !important;
+  border: 6px solid #fff7ec !important;
   object-fit: cover !important;
 }
 
@@ -45,6 +45,73 @@ canvas,
   box-sizing: border-box !important;
 }
 
+/* Tipografía y piezas de la paleta C (ver /, /cards) */
+.ar-root {
+  font-family: var(--font-nunito), system-ui, sans-serif;
+}
+
+.ar-loading {
+  display: flex;
+  height: 100vh;
+  align-items: center;
+  justify-content: center;
+  background: #fff7ec;
+  color: #1f2a44;
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.ar-nav {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 9999;
+  display: flex;
+  gap: 0.5rem;
+  font-family: var(--font-nunito), system-ui, sans-serif;
+}
+
+.ar-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  border: 3px solid #1f2a44;
+  background: #fff;
+  color: #1f2a44;
+  font-size: 0.95rem;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: 0 4px 0 #1f2a44;
+  transition: transform 0.15s ease;
+}
+
+.ar-nav-link:hover {
+  transform: translateY(-1px);
+}
+
+.ar-countdown {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  background: #e8554e;
+  color: #fff;
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #b93f39;
+  pointer-events: none;
+}
+
+/* Galería de pictogramas */
 .ar-gallery-panel {
   position: fixed;
   bottom: 0;
@@ -55,6 +122,7 @@ canvas,
   flex-direction: column;
   align-items: center;
   pointer-events: none;
+  font-family: var(--font-nunito), system-ui, sans-serif;
 }
 
 .ar-gallery-toggle {
@@ -65,14 +133,13 @@ canvas,
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  background: #fff7ec;
+  border: 3px solid #1f2a44;
+  box-shadow: 0 4px 0 #1f2a44;
   margin-bottom: 12px;
   cursor: pointer;
   transition: transform 0.25s ease, background 0.25s ease;
-  color: #fff;
+  color: #1f2a44;
   font-size: 22px;
   line-height: 1;
 }
@@ -83,15 +150,14 @@ canvas,
 
 .ar-gallery-toggle.open {
   transform: rotate(180deg);
-  background: rgba(255, 255, 255, 0.28);
 }
 
 .ar-gallery-shelf {
   pointer-events: all;
   width: 100%;
-  background: rgba(10, 10, 10, 0.82);
+  background: rgba(255, 247, 236, 0.96);
   backdrop-filter: blur(14px);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 3px solid #1f2a44;
   padding: 16px 0 20px;
   display: flex;
   flex-direction: column;
@@ -111,7 +177,7 @@ canvas,
 .ar-gallery-container {
   position: relative;
   width: 100%;
-  max-width: 600px;
+  max-width: 640px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -127,7 +193,7 @@ canvas,
   scroll-behavior: smooth;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  padding: 8px 0;
+  padding: 8px 4px;
 }
 
 .ar-gallery-scroll::-webkit-scrollbar {
@@ -141,16 +207,16 @@ canvas,
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1.5px solid rgba(255, 255, 255, 0.3);
-  color: #fff;
+  background: #fff;
+  border: 3px solid #1f2a44;
+  color: #1f2a44;
   font-size: 20px;
+  font-weight: 900;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.2s, transform 0.1s;
-  backdrop-filter: blur(6px);
+  transition: transform 0.1s;
 }
 
 .ar-gallery-arrow-left {
@@ -164,31 +230,29 @@ canvas,
 .ar-gallery-arrow-left:active,
 .ar-gallery-arrow-right:active {
   transform: scale(0.92);
-  background: rgba(255, 255, 255, 0.3);
 }
 
 .ar-gallery-card {
   flex-shrink: 0;
-  min-width: 100px;
-  padding: 14px 20px;
+  min-width: 120px;
+  padding: 14px 18px;
   border-radius: 20px;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+  border: 3px solid #e4e7ee;
+  background: #fff;
+  color: #1f2a44;
+  font-family: var(--font-nunito), system-ui, sans-serif;
   font-size: 1.05rem;
-  font-weight: bold;
+  font-weight: 800;
   cursor: pointer;
-  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  transition: transform 0.18s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
   white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 5px 0 rgba(31, 42, 68, 0.12);
 }
 
 .ar-gallery-card:active {
   transform: scale(0.93);
-  border-color: rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.25);
 }

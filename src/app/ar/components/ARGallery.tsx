@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { CATEGORY_META, isPictogramCategory } from '@/lib/categories'
 import { ARTarget } from '../types'
 
 interface ARGalleryProps {
@@ -6,6 +7,12 @@ interface ARGalleryProps {
   galleryOpen: boolean
   setGalleryOpen: (open: boolean) => void
   playVideoManually: (target: ARTarget) => void
+}
+
+// Color de la tarjeta según su categoría (paleta C)
+function cardColors(target: ARTarget): React.CSSProperties {
+  const meta = isPictogramCategory(target.category) ? CATEGORY_META[target.category] : CATEGORY_META.social
+  return { borderColor: meta.color, background: meta.tint }
 }
 
 export function ARGallery({
@@ -45,6 +52,7 @@ export function ARGallery({
               <button
                 key={target.id}
                 className="ar-gallery-card"
+                style={cardColors(target)}
                 onClick={() => playVideoManually(target)}
                 aria-label={`Reproducir acción ${target.label}`}
               >
