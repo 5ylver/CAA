@@ -1,5 +1,5 @@
-// Uso: node --env-file=.env.local scripts/seed-pictograms.mjs
-import { readFileSync } from 'node:fs'
+// Usa: node --env-file=.env.local scripts/seed-pictograms.mjs
+import { readdirSync, readFileSync } from 'node:fs'
 import { neon } from '@neondatabase/serverless'
 
 if (!process.env.DATABASE_URL) {
@@ -97,18 +97,21 @@ const SEED = [
   },
 ]
 
-const migration = readFileSync(
-  new URL('../migrations/001_pictograms.sql', import.meta.url),
-  'utf8',
-)
-await sql.query(migration)
+const migrationsDir = new URL('../migrations/', import.meta.url)
+const files = readdirSync(migrationsDir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+for (const file of files) {
+  await sql.query(readFileSync(new URL(file, migrationsDir), 'utf8'))
+  console.log(`Migración aplicada: ${file}`)
+}
 
 for (const p of SEED) {
   await sql`
     INSERT INTO pictograms (id, label, video_url, image_url, target_index, sort_order)
     VALUES (${p.id}, ${p.label}, ${p.video}, ${p.image}, ${p.index}, ${p.index})
-    ON CONFLICT (id) DO UPDATE SET target_index = EXCLUDED.target_index
+    ON CONFLICT (id) DO NOTHING
   `
 }
 
-console.log(`Migración aplicada y ${SEED.length} pictogramas sembrados.`)
+console.log(`${SEED.length} pictogramas sembrados.`)
