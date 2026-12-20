@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.2",
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "^3.0.0",
     "jspdf": "^4.2.1",
     "next": "16.2.1",
     "react": "19.2.4",
