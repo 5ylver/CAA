@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 import { ARCountdownTimer } from './components/ARCountdownTimer'
@@ -161,12 +160,14 @@ export default function ARPage() {
       </div>
 
       <nav className="ar-nav" aria-label="Navegación">
-        <Link href="/" className="ar-nav-link">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className="ar-nav-link">
           ← Inicio
-        </Link>
-        <Link href="/cards" className="ar-nav-link">
+        </a>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/cards" className="ar-nav-link">
           Tarjetas
-        </Link>
+        </a>
       </nav>
 
       {/* Contador de cuenta regresiva */}
@@ -185,7 +186,9 @@ export default function ARPage() {
       )}
 
       {/* Escena 3D de RA */}
-      {isReady && targetsLoaded && <ARScene targets={targets} targetsSrc={targetsSrc} />}
+      {isReady && targetsLoaded && (
+        <ARScene targets={targets} targetsSrc={targetsSrc} />
+      )}
     </div>
   )
 }
