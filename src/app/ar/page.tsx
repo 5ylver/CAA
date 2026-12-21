@@ -13,6 +13,17 @@ import { ARTarget } from './types'
 
 import './ar.css'
 
+// Proporción alto/ancho de una imagen (1 si no se puede leer)
+function imageAspect(src: string): Promise<number> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () =>
+      resolve(img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1)
+    img.onerror = () => resolve(1)
+    img.src = src
+  })
+}
+
 export default function ARPage() {
   // Descarga anticipada de los bundles. El hook los carga después y el navegador reutiliza la descarga.
   preload('/ar/js/aframe.min.js', { as: 'script', crossOrigin: 'anonymous' })
@@ -26,6 +37,7 @@ export default function ARPage() {
   const [mounted, setMounted] = useState(false)
   const [targets, setTargets] = useState<ARTarget[]>([])
   const [targetsSrc, setTargetsSrc] = useState('/ar/targets.mind')
+  const [aspects, setAspects] = useState<Record<string, number>>({})
   const [targetsLoaded, setTargetsLoaded] = useState(false)
 
   useEffect(() => {
@@ -43,10 +55,18 @@ export default function ARPage() {
         res.ok ? res.json() : Promise.reject(new Error(res.statusText)),
       ),
     ])
-      .then(([catalog, build]: [ARTarget[], { targetsSrc: string }]) => {
+      .then(async ([catalog, build]: [ARTarget[], { targetsSrc: string }]) => {
+        if (cancelled) return
+        // Proporción de cada imagen: el vídeo tendrá el mismo tamaño que la tarjeta
+        const entries = await Promise.all(
+          catalog.map(
+            async (t) => [t.id, await imageAspect(t.imageSrc)] as const,
+          ),
+        )
         if (cancelled) return
         setTargets(catalog)
         setTargetsSrc(build.targetsSrc)
+        setAspects(Object.fromEntries(entries))
       })
       .catch((err) =>
         console.error('No se pudo cargar la configuración de RA', err),
@@ -204,7 +224,7 @@ export default function ARPage() {
 
       {/* Escena 3D de RA */}
       {isReady && targetsLoaded && (
-        <ARScene targets={targets} targetsSrc={targetsSrc} />
+        <ARScene targets={targets} targetsSrc={targetsSrc} aspects={aspects} />
       )}
     </div>
   )
