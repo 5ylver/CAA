@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { preload } from 'react-dom'
 
 import { ARCountdownTimer } from './components/ARCountdownTimer'
 import { ARGallery } from './components/ARGallery'
@@ -13,6 +14,13 @@ import { ARTarget } from './types'
 import './ar.css'
 
 export default function ARPage() {
+  // Descarga anticipada de los bundles. El hook los carga después y el navegador reutiliza la descarga.
+  preload('/ar/js/aframe.min.js', { as: 'script', crossOrigin: 'anonymous' })
+  preload('/ar/js/mindar-image-aframe.prod.js', {
+    as: 'script',
+    crossOrigin: 'anonymous',
+  })
+
   const isReady = useARScripts()
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -28,15 +36,21 @@ export default function ARPage() {
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      fetch('/api/pictograms').then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.statusText)))),
-      fetch('/api/ar-build').then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.statusText)))),
+      fetch('/api/pictograms').then((res) =>
+        res.ok ? res.json() : Promise.reject(new Error(res.statusText)),
+      ),
+      fetch('/api/ar-build').then((res) =>
+        res.ok ? res.json() : Promise.reject(new Error(res.statusText)),
+      ),
     ])
       .then(([catalog, build]: [ARTarget[], { targetsSrc: string }]) => {
         if (cancelled) return
         setTargets(catalog)
         setTargetsSrc(build.targetsSrc)
       })
-      .catch((err) => console.error('No se pudo cargar la configuración de RA', err))
+      .catch((err) =>
+        console.error('No se pudo cargar la configuración de RA', err),
+      )
       .finally(() => {
         if (!cancelled) setTargetsLoaded(true)
       })
@@ -111,14 +125,16 @@ export default function ARPage() {
     document.querySelectorAll('.ar-overlay-active').forEach((el: any) => {
       el.classList.remove('ar-overlay-active')
       el.classList.add('ar-video-hidden')
-        ; (el as HTMLVideoElement).pause()
+      ;(el as HTMLVideoElement).pause()
     })
 
     // Muestra este video como overlay 2D
     video.currentTime = 0
     video.classList.remove('ar-video-hidden')
     video.classList.add('ar-overlay-active')
-    video.play().catch(e => console.warn('Autoplay bloqueado desde galería', e))
+    video
+      .play()
+      .catch((e) => console.warn('Autoplay bloqueado desde galería', e))
     window.__arActiveVideo = video
 
     // Inicia cuenta regresiva
@@ -149,6 +165,7 @@ export default function ARPage() {
             key={target.id}
             id={target.id}
             src={target.videoSrc}
+            poster={target.imageSrc}
             preload="none"
             playsInline
             webkit-playsinline="true"
